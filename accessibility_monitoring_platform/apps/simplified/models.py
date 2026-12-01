@@ -384,6 +384,10 @@ class SimplifiedCase(BaseCase):
         return ""
 
     @property
+    def testing_type(self) -> str:
+        return BaseCase.TestType.SIMPLIFIED
+
+    @property
     def title(self) -> str:
         title: str = ""
         if self.website_name:
