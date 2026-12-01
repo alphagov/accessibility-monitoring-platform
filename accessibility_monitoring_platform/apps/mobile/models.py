@@ -339,7 +339,7 @@ class MobileCase(BaseCase):
 
     @property
     def testing_type(self) -> str:
-        return BaseCase.TestType.MOBILE.value
+        return BaseCase.TestType.MOBILE
 
     @property
     def title(self) -> str:
