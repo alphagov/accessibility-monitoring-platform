@@ -29,6 +29,11 @@ resource "aws_db_instance" "postgres" {
   backup_retention_period = 7
 }
 
+resource "aws_secretsmanager_secret_rotation" "postgres" {
+  secret_id = aws_db_instance.postgres.master_user_secret[0].secret_arn
+  rotation_enabled = false
+}
+
 output "rds_secret_arn" {
   value     = aws_db_instance.postgres.master_user_secret[0].secret_arn
   sensitive = true
