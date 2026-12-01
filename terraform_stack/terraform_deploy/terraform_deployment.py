@@ -711,6 +711,7 @@ def up(
         [
             "terraform",
             "init",
+            "-upgrade",
             f"-backend-config=backends/{environment_name}_env.hcl",
             "-reconfigure",
         ]
