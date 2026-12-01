@@ -248,6 +248,10 @@ class DetailedCase(BaseCase):
         super().save(*args, **kwargs)
 
     @property
+    def testing_type(self) -> str:
+        return BaseCase.TestType.DETAILED
+
+    @property
     def title(self) -> str:
         title: str = ""
         if self.website_name:

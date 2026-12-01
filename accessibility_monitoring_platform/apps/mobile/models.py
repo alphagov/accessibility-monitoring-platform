@@ -338,6 +338,10 @@ class MobileCase(BaseCase):
         super().save(*args, **kwargs)
 
     @property
+    def testing_type(self) -> str:
+        return BaseCase.TestType.MOBILE.value
+
+    @property
     def title(self) -> str:
         title = f"{self.app_name} &nbsp;|&nbsp; {self.case_identifier}"
         return mark_safe(title)

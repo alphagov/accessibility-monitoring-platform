@@ -36,6 +36,11 @@ CONTACT_NAME: str = "Contact Name"
 
 
 @pytest.mark.django_db
+def test_mobile_case_testing_type():
+    assert MobileCase().testing_type == MobileCase.TestType.MOBILE
+
+
+@pytest.mark.django_db
 def test_mobile_case_str():
     """Test MobileCase.__str__()"""
     mobile_case: MobileCase = MobileCase.objects.create(
