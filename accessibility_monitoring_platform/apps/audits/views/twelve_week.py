@@ -39,7 +39,6 @@ from ..forms import (
     StatementAuditStatementPreparationUpdateForm,
     StatementAuditStatementWebsiteUpdateForm,
     StatementCheckResultRetestFormset,
-    TwelveWeekStatementAuditComplianceUpdateForm,
     WcagAuditRetestMetadataUpdateForm,
     WcagAuditRetestPagesUpdateForm,
     WcagAuditWcagSummaryUpdateForm,

@@ -171,27 +171,6 @@ def test_audit_overview_last_equality_body_wcag_audit():
 
     assert audit_overview.last_equality_body_wcag_audit is None
 
-    first_wcag_audit: WcagAudit = WcagAudit.objects.create(
-        simplified_case=simplified_case,
-        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
-    )
-    WcagAudit.objects.create(
-        simplified_case=simplified_case,
-        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
-    )
-
-    assert audit_overview.last_equality_body_wcag_audit == first_wcag_audit
-
-
-@pytest.mark.django_db
-def test_audit_overview_last_equality_body_wcag_audit():
-    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
-    audit_overview: AuditOverview = AuditOverview.objects.create(
-        simplified_case=simplified_case
-    )
-
-    assert audit_overview.last_equality_body_wcag_audit is None
-
     WcagAudit.objects.create(
         simplified_case=simplified_case,
         audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,

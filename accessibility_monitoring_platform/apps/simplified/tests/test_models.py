@@ -112,6 +112,11 @@ def last_edited_wcag_audit(last_edited_case: SimplifiedCase) -> WcagAudit:
 
 
 @pytest.mark.django_db
+def test_simplified_case_testing_type():
+    assert SimplifiedCase().testing_type == SimplifiedCase.TestType.SIMPLIFIED
+
+
+@pytest.mark.django_db
 def test_case_number_incremented_on_creation():
     """Test that each new case gets the next case_number"""
     simplified_case_one: SimplifiedCase = SimplifiedCase.objects.create()

@@ -315,14 +315,19 @@ def test_get_platform_settings():
 
 @pytest.mark.django_db
 def test_get_most_recent_change_to_platform():
+    older_date: date = date.today() - timedelta(days=2)
     older_change_to_platform: ChangeToPlatform = ChangeToPlatform.objects.create(
-        name="Older"
+        name="Older",
+        date_of_change=older_date,
     )
     older_change_to_platform.created = timezone.now() - timedelta(hours=25)
     older_change_to_platform.save()
+    recent_date: date = date.today() - timedelta(days=1)
     recent_change_to_platform: ChangeToPlatform = ChangeToPlatform.objects.create(
-        name="Recent"
+        name="Recent", date_of_change=recent_date
     )
+    future_date: date = date.today() + timedelta(days=1)
+    ChangeToPlatform.objects.create(name="Future", date_of_change=future_date)
 
     most_recent_change_to_platform: ChangeToPlatform | None = (
         get_most_recent_change_to_platform()

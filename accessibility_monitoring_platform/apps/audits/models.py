@@ -290,10 +290,6 @@ class AuditOverview(models.Model):
         return self.equality_body_wcag_audits.last()
 
     @property
-    def last_equality_body_wcag_audit(self) -> WcagAudit | None:
-        return self.equality_body_wcag_audits.last()
-
-    @property
     def website_compliance_display(self) -> str:
         if (
             self.last_twelve_week_wcag_audit is not None

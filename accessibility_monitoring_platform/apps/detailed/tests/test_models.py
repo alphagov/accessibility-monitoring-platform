@@ -30,6 +30,11 @@ CONTACT_NAME: str = "Contact Name"
 
 
 @pytest.mark.django_db
+def test_detailed_case_testing_type():
+    assert DetailedCase().testing_type == DetailedCase.TestType.DETAILED
+
+
+@pytest.mark.django_db
 def test_detailed_case_identifier():
     """Test DetailedCase.case_identifier"""
     detailed_case: DetailedCase = DetailedCase.objects.create()
