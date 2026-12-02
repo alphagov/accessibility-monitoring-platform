@@ -181,7 +181,7 @@ def test_dashboard_shows_link_to_completed_cases(admin_client, admin_user):
 
 
 def test_dashboard_shows_most_recent_change_to_platform(admin_client):
-    ChangeToPlatform.objects.create(version="v1.0.0")
+    ChangeToPlatform.objects.create(version="v1.0.0", date_of_change=date.today())
 
     response: HttpResponse = admin_client.get(reverse("dashboard:home"))
 
