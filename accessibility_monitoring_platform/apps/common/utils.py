@@ -124,7 +124,7 @@ def get_platform_settings() -> Platform:
 
 def get_most_recent_change_to_platform() -> ChangeToPlatform | None:
     """Find most recent change to platform"""
-    return ChangeToPlatform.objects.all().first()
+    return ChangeToPlatform.objects.filter(date_of_change__lte=date.today()).first()
 
 
 def get_days_ago_timestamp(days: int = 30) -> datetime:
