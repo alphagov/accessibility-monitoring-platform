@@ -593,6 +593,7 @@ def flush_database(
         [
             "terraform",
             "init",
+            "-upgrade",
             f"-backend-config=backends/{environment_name}_env.hcl",
             "-reconfigure",
         ]
@@ -877,6 +878,7 @@ def breakdown_proto(
         [
             "terraform",
             "init",
+            "-upgrade",
             f"-backend-config={backend_file}",
             "-reconfigure",
         ]
@@ -956,6 +958,7 @@ def exec(
         [
             "terraform",
             "init",
+            "-upgrade",
             f"-backend-config={backend_file}",
             "-reconfigure",
         ]
@@ -1039,6 +1042,7 @@ def tunnel(environment: Environment = Environment.PROTO) -> None:
         [
             "terraform",
             "init",
+            "-upgrade",
             f"-backend-config={backend_file}",
             "-reconfigure",
         ]
