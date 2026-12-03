@@ -633,6 +633,7 @@ def test_flush_database():
                     [
                         "terraform",
                         "init",
+                        "-upgrade",
                         "-backend-config=backends/prod_env.hcl",
                         "-reconfigure",
                     ]

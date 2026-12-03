@@ -40,7 +40,6 @@ from ..utils import (
     create_statement_checks_for_new_audit,
     create_wcag_check_result_retests_for_wcag_audit,
     get_audit_summary_context,
-    get_next_platform_page_equality_body,
     get_next_platform_page_twelve_week,
     get_next_platform_page_wcag_page_initial,
     get_other_pages_with_retest_notes,
@@ -52,7 +51,6 @@ from ..utils import (
 from .create_test_data import (
     WCAG_TYPE_AXE_NAME,
     WCAG_TYPE_MANUAL_NAME,
-    create_equality_body_audits,
     create_initial_statement_audit,
     create_initial_wcag_audit,
     create_retest_statement_audit,
@@ -798,53 +796,6 @@ def test_create_checkresults_for_wcag_audit_retest():
         equality_body_wcag_audit.wcag_check_result_retests.first().wcag_check_result_initial
         == wcag_check_result_initial
     )
-
-
-@pytest.mark.django_db
-def test_get_next_platform_page_equality_body_with_no_pages():
-    """
-    Test get_next_platform_page_equality_body returns platform page for retest
-    comparison update when retest has no retest pages.
-    """
-    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
-    wcag_audit: WcagAudit = WcagAudit.objects.create(simplified_case=simplified_case)
-    platform_page: PlatformPage = get_next_platform_page_equality_body(
-        wcag_audit=wcag_audit
-    )
-    assert platform_page.url == reverse(
-        "audits:retest-comparison-update", kwargs={"pk": wcag_audit.id}
-    )
-
-
-@pytest.mark.django_db
-def test_get_next_platform_page_equality_body_with_pages():
-    """
-    Test get_next_platform_page_equality_body returns platform pages
-    for each retest page in retest in in turn.
-    """
-    wcag_audit: WcagAudit = create_equality_body_audits()
-
-    wcag_page_retests: list[WcagPageRetest] = list(
-        WcagPageRetest.objects.filter(wcag_audit=wcag_audit)
-    )
-
-    assert len(wcag_page_retests) > 2
-
-    first_wcag_page_retest: WcagPageRetest = wcag_page_retests[0]
-    second_wcag_page_retest: WcagPageRetest = wcag_page_retests[1]
-    last_wcag_page_retest: WcagPageRetest = wcag_page_retests[-1]
-
-    assert get_next_platform_page_equality_body(wcag_audit).url == reverse(
-        "audits:edit-retest-page-checks", kwargs={"pk": first_wcag_page_retest.id}
-    )
-    assert get_next_platform_page_equality_body(
-        wcag_audit, current_page=first_wcag_page_retest
-    ).url == reverse(
-        "audits:edit-retest-page-checks", kwargs={"pk": second_wcag_page_retest.id}
-    )
-    assert get_next_platform_page_equality_body(
-        wcag_audit, current_page=last_wcag_page_retest
-    ).url == reverse("audits:retest-comparison-update", kwargs={"pk": wcag_audit.id})
 
 
 @pytest.mark.django_db

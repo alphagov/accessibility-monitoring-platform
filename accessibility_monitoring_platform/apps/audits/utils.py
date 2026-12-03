@@ -443,38 +443,6 @@ def create_wcag_check_result_retests_for_wcag_audit(wcag_audit: WcagAudit) -> No
                 )
 
 
-def get_next_platform_page_equality_body(
-    wcag_audit: WcagAudit, current_page: WcagPageRetest | None = None
-) -> PlatformPage:
-    """
-    Return the next equality body retest platform page to go to when a save and
-    continue button is pressed.
-    """
-    wcag_page_retests: list[WcagPageRetest] = list(wcag_audit.wcag_page_retests)
-    if not wcag_page_retests:
-        return get_platform_page_by_url_name(
-            url_name="audits:retest-comparison-update", instance=wcag_audit
-        )
-
-    if current_page is None:
-        return get_platform_page_by_url_name(
-            url_name="audits:edit-retest-page-checks", instance=wcag_page_retests[0]
-        )
-
-    if wcag_page_retests[-1] == current_page:
-        return get_platform_page_by_url_name(
-            url_name="audits:retest-comparison-update", instance=wcag_audit
-        )
-
-    current_page_position: int = index_or_404(
-        items=wcag_page_retests, item=current_page
-    )
-    next_wcag_page_retest: WcagPageRetest = wcag_page_retests[current_page_position + 1]
-    return get_platform_page_by_url_name(
-        url_name="audits:edit-retest-page-checks", instance=next_wcag_page_retest
-    )
-
-
 def get_other_pages_with_retest_notes(
     wcag_page_retest: WcagPageRetest,
 ) -> list[WcagPageRetest]:

@@ -16,27 +16,7 @@ from .views.base import (
     create_audit,
     restore_wcag_page_initial,
 )
-from .views.equality_body import (
-    EqualityBodyRetestMetadataUpdateView,
-    EqualityBodyWcagPageRetestChecksFormView,
-    RetestAddStatementPageUpdateView,
-    RetestComparisonUpdateView,
-    RetestComplianceUpdateView,
-    RetestCustomStatementCheckResultFormView,
-    RetestDeleteStatementPageUpdateView,
-    RetestDisproportionateBurdenUpdateView,
-    RetestStatementBackupUpdateView,
-    RetestStatementComplianceFormView,
-    RetestStatementDecisionUpdateView,
-    RetestStatementDisproportionateFormView,
-    RetestStatementFeedbackFormView,
-    RetestStatementNonAccessibleFormView,
-    RetestStatementOverviewFormView,
-    RetestStatementPreparationFormView,
-    RetestStatementResultsUpdateView,
-    RetestStatementWebsiteFormView,
-    create_equality_body_retest,
-)
+from .views.equality_body import create_equality_body_retest
 from .views.initial import (
     AuditCaseComplianceStatementInitialUpdateView,
     AuditStatementComplianceFormView,
@@ -392,95 +372,5 @@ urlpatterns: list[URLPattern] = [
         "create-equality-body-retest/<int:case_id>/",
         login_required(create_equality_body_retest),
         name="create-equality-body-retest",
-    ),
-    path(
-        "retests/<int:pk>/retest-metadata-update/",
-        login_required(EqualityBodyRetestMetadataUpdateView.as_view()),
-        name="retest-metadata-update",
-    ),
-    path(
-        "retest-pages/<int:pk>/retest-page-checks/",
-        login_required(EqualityBodyWcagPageRetestChecksFormView.as_view()),
-        name="edit-retest-page-checks",
-    ),
-    path(
-        "retests/<int:pk>/retest-comparison-update/",
-        login_required(RetestComparisonUpdateView.as_view()),
-        name="retest-comparison-update",
-    ),
-    path(
-        "retests/<int:pk>/retest-compliance-update/",
-        login_required(RetestComplianceUpdateView.as_view()),
-        name="retest-compliance-update",
-    ),
-    path(
-        "retests/<int:pk>/edit-equality-body-statement-pages/",
-        login_required(RetestAddStatementPageUpdateView.as_view()),
-        name="edit-equality-body-statement-pages",
-    ),
-    path(
-        "retests/<int:statement_audit_id>/links/<int:pk>/edit-equality-body-retest-remove-statement-page/",
-        login_required(RetestDeleteStatementPageUpdateView.as_view()),
-        name="edit-equality-body-remove-statement-page",
-    ),
-    path(
-        "retests/<int:pk>/edit-equality-body-statement-backup/",
-        login_required(RetestStatementBackupUpdateView.as_view()),
-        name="edit-equality-body-statement-backup",
-    ),
-    path(
-        "retests/<int:pk>/edit-equality-body-statement-overview/",
-        login_required(RetestStatementOverviewFormView.as_view()),
-        name="edit-equality-body-statement-overview",
-    ),
-    path(
-        "retests/<int:pk>/edit-equality-body-statement-website/",
-        login_required(RetestStatementWebsiteFormView.as_view()),
-        name="edit-equality-body-statement-website",
-    ),
-    path(
-        "retests/<int:pk>/edit-equality-body-statement-compliance/",
-        login_required(RetestStatementComplianceFormView.as_view()),
-        name="edit-equality-body-statement-compliance",
-    ),
-    path(
-        "retests/<int:pk>/edit-equality-body-statement-non-accessible/",
-        login_required(RetestStatementNonAccessibleFormView.as_view()),
-        name="edit-equality-body-statement-non-accessible",
-    ),
-    path(
-        "retests/<int:pk>/edit-equality-body-statement-preparation/",
-        login_required(RetestStatementPreparationFormView.as_view()),
-        name="edit-equality-body-statement-preparation",
-    ),
-    path(
-        "retests/<int:pk>/edit-equality-body-statement-feedback/",
-        login_required(RetestStatementFeedbackFormView.as_view()),
-        name="edit-equality-body-statement-feedback",
-    ),
-    path(
-        "retests/<int:pk>/edit-equality-body-statement-disproportionate/",
-        login_required(RetestStatementDisproportionateFormView.as_view()),
-        name="edit-equality-body-statement-disproportionate",
-    ),
-    path(
-        "retests/<int:pk>/edit-equality-body-statement-custom/",
-        login_required(RetestCustomStatementCheckResultFormView.as_view()),
-        name="edit-equality-body-statement-custom",
-    ),
-    path(
-        "retests/<int:pk>/edit-equality-body-disproportionate-burden/",
-        login_required(RetestDisproportionateBurdenUpdateView.as_view()),
-        name="edit-equality-body-disproportionate-burden",
-    ),
-    path(
-        "retests/<int:pk>/edit-equality-body-statement-results/",
-        login_required(RetestStatementResultsUpdateView.as_view()),
-        name="edit-equality-body-statement-results",
-    ),
-    path(
-        "retests/<int:pk>/edit-equality-body-statement-decision/",
-        login_required(RetestStatementDecisionUpdateView.as_view()),
-        name="edit-equality-body-statement-decision",
     ),
 ]
