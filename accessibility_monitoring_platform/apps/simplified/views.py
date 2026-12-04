@@ -12,7 +12,6 @@ from django.db.models.query import QuerySet
 from django.http import HttpRequest, HttpResponseRedirect, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
-from django.views.generic import TemplateView
 from django.views.generic.detail import DetailView
 from django.views.generic.edit import CreateView, UpdateView
 from django.views.generic.list import ListView
@@ -1131,19 +1130,6 @@ class CaseRetestOverviewTemplateView(CaseUpdateView):
             simplified_case=simplified_case,
             audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
         ).order_by("-id")
-        return context
-
-
-class CaseRetestCreateErrorTemplateView(TemplateView):
-    template_name: str = "simplified/retest_create_error.html"
-
-    def get_context_data(self, **kwargs) -> dict[str, Any]:
-        """Add platform settings to context"""
-        context: dict[str, Any] = super().get_context_data(**kwargs)
-        simplified_case: SimplifiedCase = get_object_or_404(
-            SimplifiedCase, id=kwargs.get("pk")
-        )
-        context["case"] = simplified_case
         return context
 
 

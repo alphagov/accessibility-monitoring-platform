@@ -8,7 +8,7 @@ from django.http import HttpRequest, HttpResponse
 from django.urls import reverse
 from pytest_django.asserts import assertContains
 
-from ...audits.models import AuditOverview, WcagAudit, WcagPageInitial, WcagPageRetest
+from ...audits.models import AuditOverview, WcagAudit, WcagPageInitial
 from ...audits.tests.create_test_data import (
     create_equality_body_audits,
     create_initial_wcag_audit,
@@ -37,7 +37,6 @@ from ..sitemap import (
     CaseContactsPlatformPage,
     DetailedCasePlatformPage,
     DetailedCasePlatformPageGroup,
-    EqualityBodyRetestPagesPlatformPage,
     EqualityBodyRetestWcagPlatformPage,
     ExportPlatformPage,
     MobileCasePlatformPage,
@@ -51,8 +50,8 @@ from ..sitemap import (
     WcagAuditInitialPagesPlatformPage,
     WcagAuditInitialPlatformPage,
     WcagAuditPlatformPage,
-    WcagAuditRetestPagesPlatformPage,
     WcagAuditTwelveWeekPlatformPage,
+    WcagAuditTwelveWeekRetestPagesPlatformPage,
     build_sitemap_by_url_name,
     build_sitemap_for_current_page,
     get_platform_page_by_url_name,
@@ -557,7 +556,7 @@ def test_audit_retest_pages_platform_page():
     )
 
     assert isinstance(
-        audit_retest_pages_platform_page, WcagAuditRetestPagesPlatformPage
+        audit_retest_pages_platform_page, WcagAuditTwelveWeekRetestPagesPlatformPage
     )
     assert audit_retest_pages_platform_page.instance_class == WcagAudit
     assert audit_retest_pages_platform_page.url_kwarg_key == "pk"
@@ -601,44 +600,6 @@ def test_equality_body_retest_platform_page():
 
 
 @pytest.mark.django_db
-def test_equality_body_retest_pages_platform_page():
-    """Test EqualityBodyRetestPagesPlatformPage"""
-    equality_body_retest_pages_platform_page: EqualityBodyRetestPagesPlatformPage = (
-        EqualityBodyRetestPagesPlatformPage(
-            name="Pages",
-            subpages=[
-                PlatformPage(
-                    name="{instance.wcag_audit} | {instance}",
-                    url_name="audits:edit-retest-page-checks",
-                    instance_class=WcagPageRetest,
-                    complete_flag_name="complete_date",
-                )
-            ],
-        )
-    )
-
-    assert equality_body_retest_pages_platform_page.instance_class == WcagAudit
-    assert equality_body_retest_pages_platform_page.url_kwarg_key == "pk"
-
-    wcag_audit: WcagAudit = create_equality_body_audits()
-
-    equality_body_retest_pages_platform_page.instance = wcag_audit
-    equality_body_retest_pages_platform_page.populate_subpage_instances()
-
-    assert equality_body_retest_pages_platform_page.subpages is not None
-
-    assert len(equality_body_retest_pages_platform_page.subpages) == 6
-    assert (
-        equality_body_retest_pages_platform_page.subpages[0].get_name()
-        == f"{wcag_audit} | Home"
-    )
-    assert (
-        equality_body_retest_pages_platform_page.subpages[1].get_name()
-        == f"{wcag_audit} | Contact"
-    )
-
-
-@pytest.mark.django_db
 def test_get_requested_platform_page_for_case(rf):
     """Test get_requested_platform_page returns expected SimplifiedCase-specific page"""
     simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
@@ -677,31 +638,6 @@ def test_get_requested_platform_page_for_page(rf):
 
     assert current_platform_page.get_name() == "Home page test"
     assert current_platform_page.url_name == "audits:edit-audit-page-checks"
-
-
-@pytest.mark.django_db
-def test_get_requested_platform_page_for_retest_page(rf):
-    """Test get_requested_platform_page returns expected RetestPage-specific page"""
-    wcag_audit: WcagAudit = create_equality_body_audits()
-    wcag_page_initial: WcagPageInitial = WcagPageInitial.objects.get(
-        page_type=WcagPageInitial.Type.HOME,
-    )
-    wcag_page_retest: WcagPageRetest = WcagPageRetest.objects.get(
-        wcag_audit=wcag_audit, wcag_page_initial=wcag_page_initial
-    )
-
-    request_user: User = User.objects.create(
-        username="johnsmith2", first_name="John", last_name="Smith 2"
-    )
-    request = rf.get(
-        reverse("audits:edit-retest-page-checks", kwargs={"pk": wcag_page_retest.id}),
-    )
-    request.user = request_user
-
-    current_platform_page: PlatformPage = get_requested_platform_page(request)
-
-    assert current_platform_page.get_name() == "Retest #1 | Home"
-    assert current_platform_page.url_name == "audits:edit-retest-page-checks"
 
 
 @pytest.mark.django_db
@@ -862,8 +798,6 @@ def test_case_sitemap(rf):
             "/simplified/contacts/1/edit-contact-update/",
             "Edit contact SimplifiedContact Name a.b@example.com",
         ),
-        ("/audits/retests/3/retest-metadata-update/", "Retest #1 | Retest metadata"),
-        ("/audits/retest-pages/7/retest-page-checks/", "Retest #1 | Home"),
         ("/notifications/cases/1/reminder-task-create/", "Reminder"),
         ("/notifications/1/edit-reminder-task/", "Reminder"),
         ("/simplified/1/edit-equality-body-correspondence/", "Edit Zendesk ticket"),

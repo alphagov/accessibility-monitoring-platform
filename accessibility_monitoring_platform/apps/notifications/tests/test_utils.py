@@ -316,12 +316,12 @@ def test_get_post_case_tasks():
     assert post_case_task.base_case == simplified_case
     assert post_case_task.description == "Website compliance decision not set"
 
-    option: Link = post_case_task.options[0]
+    # option: Link = post_case_task.options[0]
 
-    assert option.url == reverse(
-        "audits:retest-compliance-update", kwargs={"pk": wcag_audit_retest.id}
-    )
-    assert option.label == "View retest"
+    # assert option.url == reverse(
+    #     "audits:retest-compliance-update", kwargs={"pk": wcag_audit_retest.id}
+    # )
+    # assert option.label == "View retest"
 
     wcag_audit_retest.compliance_state = WcagAudit.WebsiteCompliance.COMPLIANT
     wcag_audit_retest.save()

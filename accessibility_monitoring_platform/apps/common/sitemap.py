@@ -469,6 +469,25 @@ class WcagAuditTwelveWeekPlatformPage(WcagAuditPlatformPage):
         super().populate_from_case(case=case)
 
 
+class WcagAuditEqualityBodyPlatformPage(WcagAuditPlatformPage):
+    def set_instance(self, instance: models.Model | None):
+        if (
+            isinstance(instance, SimplifiedCase)
+            and hasattr(instance, "audit_overview")
+            and instance.audit_overview is not None
+        ):
+            self.instance = instance.audit_overview.last_equality_body_wcag_audit
+        else:
+            super().set_instance(instance=instance)
+
+    def populate_from_case(self, case: AnyCaseType):
+        if hasattr(case, "audit_overview") and case.audit_overview is not None:
+            self.set_instance(
+                instance=case.audit_overview.last_equality_body_wcag_audit
+            )
+        super().populate_from_case(case=case)
+
+
 class StatementAuditPlatformPage(PlatformPage):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -695,11 +714,28 @@ class CaseEmailTemplatePreviewPlatformPage(PlatformPage):
         super().populate_from_case(case=case)
 
 
-class WcagAuditRetestPagesPlatformPage(WcagAuditPlatformPage):
+class WcagAuditTwelveWeekRetestPagesPlatformPage(WcagAuditPlatformPage):
     def populate_from_case(self, case: AnyCaseType):
         if hasattr(case, "audit_overview") and case.audit_overview is not None:
             wcag_audit: WcagAudit | None = (
                 case.audit_overview.last_twelve_week_wcag_audit
+            )
+            if wcag_audit is not None:
+                self.set_instance(instance=wcag_audit)
+                if self.subpages is not None:
+                    bound_subpages: list[PlatformPage] = []
+                    for page in wcag_audit.wcag_page_retests:
+                        bound_subpages += populate_subpages_with_instance(
+                            platform_page=self, instance=page
+                        )
+                    self.subpages = bound_subpages
+
+
+class WcagAuditEqualityBodyRetestPagesPlatformPage(WcagAuditPlatformPage):
+    def populate_from_case(self, case: AnyCaseType):
+        if hasattr(case, "audit_overview") and case.audit_overview is not None:
+            wcag_audit: WcagAudit | None = (
+                case.audit_overview.last_equality_body_wcag_audit
             )
             if wcag_audit is not None:
                 self.set_instance(instance=wcag_audit)
@@ -888,7 +924,7 @@ class MobileCasePlatformPageGroup(BaseCasePlatformPageGroup):
         self.case: MobileCase | None = None
 
 
-class WcagAuditPlatformPageGroup(SimplifiedCasePlatformPageGroup):
+class WcagAuditTwelveWeekPlatformPageGroup(SimplifiedCasePlatformPageGroup):
 
     def get_name(self) -> str:
         if (
@@ -905,7 +941,24 @@ class WcagAuditPlatformPageGroup(SimplifiedCasePlatformPageGroup):
         super().populate_from_case(case=case)
 
 
-class StatementAuditPlatformPageGroup(SimplifiedCasePlatformPageGroup):
+class WcagAuditEqualityBodyPlatformPageGroup(SimplifiedCasePlatformPageGroup):
+
+    def get_name(self) -> str:
+        if (
+            self.case is None
+            or not hasattr(self.case, "audit_overview")
+            or self.case.audit_overview is None
+            or self.case.audit_overview.last_equality_body_wcag_audit is None
+        ):
+            return self.name
+        return self.name.format(case=self.case)
+
+    def populate_from_case(self, case: SimplifiedCase | DetailedCase | MobileCase):
+        self.case = case
+        super().populate_from_case(case=case)
+
+
+class StatementAuditTwelveWeekPlatformPageGroup(SimplifiedCasePlatformPageGroup):
 
     def get_name(self) -> str:
         if (
@@ -913,6 +966,23 @@ class StatementAuditPlatformPageGroup(SimplifiedCasePlatformPageGroup):
             or not hasattr(self.case, "audit_overview")
             or self.case.audit_overview is None
             or self.case.audit_overview.last_twelve_week_statement_audit is None
+        ):
+            return self.name
+        return self.name.format(case=self.case)
+
+    def populate_from_case(self, case: SimplifiedCase | DetailedCase | MobileCase):
+        self.case = case
+        super().populate_from_case(case=case)
+
+
+class StatementAuditEqualityBodyPlatformPageGroup(SimplifiedCasePlatformPageGroup):
+
+    def get_name(self) -> str:
+        if (
+            self.case is None
+            or not hasattr(self.case, "audit_overview")
+            or self.case.audit_overview is None
+            or self.case.audit_overview.last_equality_body_statement_audit is None
         ):
             return self.name
         return self.name.format(case=self.case)
@@ -941,10 +1011,6 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
             ),
             SimplifiedCasePlatformPage(
                 name="Reactivate case", url_name="simplified:reactivate-case"
-            ),
-            SimplifiedCasePlatformPage(
-                name="Cannot start new retest",
-                url_name="simplified:retest-create-error",
             ),
             SimplifiedCasePlatformPage(
                 name="Status workflow", url_name="simplified:status-workflow"
@@ -1364,7 +1430,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
             ),
         ],
     ),
-    WcagAuditPlatformPageGroup(
+    WcagAuditTwelveWeekPlatformPageGroup(
         name="WCAG retest #{case.audit_overview.last_twelve_week_wcag_audit.round_number}",
         show_flag_name="show_12_week_retest",
         pages=[
@@ -1375,7 +1441,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                 case_details_form_class=WcagAuditRetestMetadataUpdateForm,
                 case_details_template_name="cases/details/details.html",
             ),
-            WcagAuditRetestPagesPlatformPage(
+            WcagAuditTwelveWeekRetestPagesPlatformPage(
                 name="Update page links",
                 url_name="audits:edit-audit-retest-pages",
                 complete_flag_name="pages_complete_date",
@@ -1412,7 +1478,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
             ),
         ],
     ),
-    StatementAuditPlatformPageGroup(
+    StatementAuditTwelveWeekPlatformPageGroup(
         name="Statement retest #{case.audit_overview.last_twelve_week_statement_audit.round_number}",
         show_flag_name="show_12_week_retest",
         pages=[
@@ -1622,130 +1688,196 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
             SimplifiedCasePlatformPage(
                 name="Retest overview",
                 url_name="simplified:edit-retest-overview",
+                case_details_template_name="simplified/details/details_retest_overview.html",
+            ),
+        ],
+    ),
+    WcagAuditEqualityBodyPlatformPageGroup(
+        name="WCAG retest #{case.audit_overview.last_equality_body_wcag_audit.round_number}",
+        show_flag_name="show_equality_body_retest",
+        pages=[
+            WcagAuditEqualityBodyPlatformPage(
+                name="Equality body retest metadata",
+                url_name="audits:edit-equality-body-retest-metadata",
+                complete_flag_name="metadata_complete_date",
+                case_details_form_class=WcagAuditRetestMetadataUpdateForm,
+                case_details_template_name="cases/details/details.html",
+                next_page_url_name="audits:edit-equality-body-retest-pages",
+            ),
+            WcagAuditEqualityBodyRetestPagesPlatformPage(
+                name="Update page links",
+                url_name="audits:edit-equality-body-retest-pages",
+                complete_flag_name="pages_complete_date",
                 subpages=[
-                    EqualityBodyRetestWcagPlatformPage(
-                        name="{instance.equality_body_retest_name}",
-                        subpages=[
-                            WcagAuditPlatformPage(
-                                name="Retest metadata",
-                                url_name="audits:retest-metadata-update",
-                                complete_flag_name="metadata_complete_date",
-                            ),
-                            EqualityBodyRetestPagesPlatformPage(
-                                name="Pages",
-                                subpages=[
-                                    PlatformPage(
-                                        name="{instance.wcag_audit.equality_body_retest_name} | {instance}",
-                                        url_name="audits:edit-retest-page-checks",
-                                        instance_class=WcagPageRetest,
-                                        complete_flag_name="complete_date",
-                                    )
-                                ],
-                            ),
-                            WcagAuditPlatformPage(
-                                name="Comparison",
-                                url_name="audits:retest-comparison-update",
-                                complete_flag_name="comparison_complete_date",
-                                next_page_url_name="audits:retest-compliance-update",
-                            ),
-                            WcagAuditPlatformPage(
-                                name="Compliance decision",
-                                url_name="audits:retest-compliance-update",
-                                complete_flag_name="compliance_decision_complete_date",
-                                next_page_url_name="audits:edit-equality-body-statement-pages",
-                            ),
-                            EqualityBodyAuditStatementLinksPlatformPage(
-                                name="Statement links",
-                                url_name="audits:edit-equality-body-statement-pages",
-                                complete_flag_name="pages_complete_date",
-                                next_page_url_name="audits:edit-equality-body-statement-backup",
-                                subpages=[
-                                    PlatformPage(
-                                        name="Remove statement link",
-                                        url_name="audits:edit-equality-body-remove-statement-page",
-                                        url_kwarg_key="pk",
-                                        visible_only_when_current=True,
-                                        instance_class=StatementPage,
-                                    )
-                                ],
-                            ),
-                            StatementAuditPlatformPage(
-                                name="Statement backups",
-                                url_name="audits:edit-equality-body-statement-backup",
-                                complete_flag_name="statement_backup_complete_date",
-                                next_page_url_name="audits:edit-equality-body-statement-overview",
-                            ),
-                            EqualityBodyStatementAuditPlatformPage(
-                                name="Statement overview",
-                                url_name="audits:edit-equality-body-statement-overview",
-                                complete_flag_name="statement_overview_complete_date",
-                                subpages=[
-                                    EqualityBodyStatementAuditPlatformPage(
-                                        name="Statement information",
-                                        url_name="audits:edit-equality-body-statement-website",
-                                        complete_flag_name="statement_website_complete_date",
-                                        next_page_url_name="audits:edit-equality-body-statement-compliance",
-                                    ),
-                                    EqualityBodyStatementAuditPlatformPage(
-                                        name="Compliance status",
-                                        url_name="audits:edit-equality-body-statement-compliance",
-                                        complete_flag_name="statement_compliance_complete_date",
-                                        next_page_url_name="audits:edit-equality-body-statement-non-accessible",
-                                    ),
-                                    EqualityBodyStatementAuditPlatformPage(
-                                        name="Non-accessible content",
-                                        url_name="audits:edit-equality-body-statement-non-accessible",
-                                        complete_flag_name="statement_non_accessible_complete_date",
-                                        next_page_url_name="audits:edit-equality-body-statement-preparation",
-                                    ),
-                                    EqualityBodyStatementAuditPlatformPage(
-                                        name="Statement preparation",
-                                        url_name="audits:edit-equality-body-statement-preparation",
-                                        complete_flag_name="statement_preparation_complete_date",
-                                        next_page_url_name="audits:edit-equality-body-statement-feedback",
-                                    ),
-                                    EqualityBodyStatementAuditPlatformPage(
-                                        name="Feedback and enforcement procedure",
-                                        url_name="audits:edit-equality-body-statement-feedback",
-                                        complete_flag_name="statement_feedback_complete_date",
-                                        next_page_url_name="audits:edit-equality-body-statement-disproportionate",
-                                    ),
-                                    EqualityBodyStatementAuditPlatformPage(
-                                        name="Disproportionate burden claim",
-                                        url_name="audits:edit-equality-body-statement-disproportionate",
-                                        complete_flag_name="statement_disproportionate_complete_date",
-                                        next_page_url_name="audits:edit-equality-body-statement-custom",
-                                    ),
-                                    EqualityBodyStatementAuditPlatformPage(
-                                        name="Custom statement issues",
-                                        url_name="audits:edit-equality-body-statement-custom",
-                                        complete_flag_name="statement_custom_complete_date",
-                                        next_page_url_name="audits:edit-equality-body-statement-results",
-                                    ),
-                                ],
-                            ),
-                            StatementAuditPlatformPage(
-                                name="Statement results",
-                                url_name="audits:edit-equality-body-statement-results",
-                                complete_flag_name="summary_complete_date",
-                                next_page_url_name="audits:edit-equality-body-disproportionate-burden",
-                            ),
-                            StatementAuditPlatformPage(
-                                name="Disproportionate burden",
-                                url_name="audits:edit-equality-body-disproportionate-burden",
-                                complete_flag_name="disproportionate_burden_complete_date",
-                                next_page_url_name="audits:edit-equality-body-statement-decision",
-                            ),
-                            StatementAuditPlatformPage(
-                                name="Statement decision",
-                                url_name="audits:edit-equality-body-statement-decision",
-                                complete_flag_name="compliance_complete_date",
-                                next_page_url_name="simplified:edit-retest-overview",
-                            ),
-                        ],
+                    PlatformPage(
+                        name="{instance.page_title} retest",
+                        url_name="audits:edit-equality-body-wcag-page-retest-check-results",
+                        url_kwarg_key="pk",
+                        instance_class=WcagPageRetest,
+                        complete_flag_name="complete_date",
+                        case_details_template_name="simplified/details/details_twelve_week_page_wcag_results.html",
                     )
                 ],
-                case_details_template_name="simplified/details/details_retest_overview.html",
+                case_details_template_name="simplified/details/details_12_week_pages.html",
+            ),
+            WcagAuditEqualityBodyPlatformPage(
+                name="Test comparison",
+                url_name="audits:edit-equality-body-retest-wcag-summary",
+                complete_flag_name="summary_complete_date",
+                next_page_url_name="audits:edit-equality-body-retest-website-decision",
+            ),
+            WcagAuditEqualityBodyPlatformPage(
+                name="WCAG compliance",
+                url_name="audits:edit-equality-body-retest-website-decision",
+                complete_flag_name="compliance_decision_complete_date",
+                case_details_template_name="simplified/details/details_twelve_week_website_compliance.html",
+                next_page_url_name="audits:next-equality-body-wcag-retest",
+            ),
+            WcagAuditEqualityBodyPlatformPage(
+                name="+ Start new WCAG retest",
+                url_name="audits:next-equality-body-wcag-retest",
+                case_details_template_name="simplified/details/details_twelve_week_next_wcag_retest.html",
+                next_page_url_name="audits:edit-equality-body-retest-statement-pages",
+            ),
+        ],
+    ),
+    StatementAuditEqualityBodyPlatformPageGroup(
+        name="Statement retest #{case.audit_overview.last_equality_body_statement_audit.round_number}",
+        show_flag_name="show_equality_body_retest",
+        pages=[
+            TwelveWeekAuditStatementLinksPlatformPage(
+                name="Statement links",
+                url_name="audits:edit-equality-body-retest-statement-pages",
+                complete_flag_name="pages_complete_date",
+                next_page_url_name="audits:edit-equality-body-retest-statement-backup",
+                subpages=[
+                    PlatformPage(
+                        name="Remove statement link",
+                        url_name="audits:edit-equality-body-retest-remove-statement-page",
+                        url_kwarg_key="pk",
+                        visible_only_when_current=True,
+                        instance_class=StatementPage,
+                    )
+                ],
+            ),
+            StatementAuditTwelveWeekPlatformPage(
+                name="Statement backups",
+                url_name="audits:edit-equality-body-retest-statement-backup",
+                complete_flag_name="backup_complete_date",
+                case_details_template_name="simplified/details/details_statement_backups.html",
+                next_page_url_name="audits:edit-equality-body-retest-statement-overview",
+            ),
+            StatementAuditTwelveWeekPlatformPage(
+                name="Statement overview",
+                url_name="audits:edit-equality-body-retest-statement-overview",
+                complete_flag_name="statement_overview_complete_date",
+                subpages=[
+                    StatementAuditTwelveWeekPlatformPage(
+                        name="Statement information",
+                        url_name="audits:edit-equality-body-retest-statement-website",
+                        complete_flag_name="statement_website_complete_date",
+                        show_flag_name="all_overview_statement_checks_have_passed",
+                        case_details_template_name="simplified/details/details_twelve_week_statement_checks_website.html",
+                        next_page_url_name="audits:edit-equality-body-retest-statement-compliance",
+                    ),
+                    StatementAuditTwelveWeekPlatformPage(
+                        name="Compliance status",
+                        url_name="audits:edit-equality-body-retest-statement-compliance",
+                        complete_flag_name="statement_compliance_complete_date",
+                        show_flag_name="all_overview_statement_checks_have_passed",
+                        case_details_template_name="simplified/details/details_twelve_week_statement_checks_compliance.html",
+                        next_page_url_name="audits:edit-equality-body-retest-statement-non-accessible",
+                    ),
+                    StatementAuditTwelveWeekPlatformPage(
+                        name="Non-accessible content",
+                        url_name="audits:edit-equality-body-retest-statement-non-accessible",
+                        complete_flag_name="statement_non_accessible_complete_date",
+                        show_flag_name="all_overview_statement_checks_have_passed",
+                        case_details_template_name="simplified/details/details_twelve_week_statement_checks_non_accessible.html",
+                        next_page_url_name="audits:edit-equality-body-retest-statement-preparation",
+                    ),
+                    StatementAuditTwelveWeekPlatformPage(
+                        name="Statement preparation",
+                        url_name="audits:edit-equality-body-retest-statement-preparation",
+                        complete_flag_name="statement_preparation_complete_date",
+                        show_flag_name="all_overview_statement_checks_have_passed",
+                        case_details_template_name="simplified/details/details_twelve_week_statement_checks_preparation.html",
+                        next_page_url_name="audits:edit-equality-body-retest-statement-feedback",
+                    ),
+                    StatementAuditTwelveWeekPlatformPage(
+                        name="Feedback and enforcement procedure",
+                        url_name="audits:edit-equality-body-retest-statement-feedback",
+                        complete_flag_name="statement_feedback_complete_date",
+                        show_flag_name="all_overview_statement_checks_have_passed",
+                        case_details_template_name="simplified/details/details_twelve_week_statement_checks_feedback.html",
+                        next_page_url_name="audits:edit-equality-body-retest-statement-disproportionate",
+                    ),
+                    StatementAuditTwelveWeekPlatformPage(
+                        name="Disproportionate burden claim",
+                        url_name="audits:edit-equality-body-retest-statement-disproportionate",
+                        complete_flag_name="statement_disproportionate_complete_date",
+                        show_flag_name="all_overview_statement_checks_have_passed",
+                        case_details_template_name="simplified/details/details_twelve_week_statement_checks_disproportionate.html",
+                        next_page_url_name="audits:edit-equality-body-retest-statement-custom",
+                    ),
+                ],
+                case_details_template_name="simplified/details/details_twelve_week_statement_checks_overview.html",
+            ),
+            TwelveWeekStatementAuditCustomIssuesPlatformPage(
+                name="Custom issues",
+                url_name="audits:edit-equality-body-retest-statement-custom",
+                complete_flag_name="statement_custom_complete_date",
+                subpages=[
+                    PlatformPage(
+                        name="Edit custom issue {instance.issue_identifier}",
+                        url_name="audits:edit-equality-body-retest-custom-issue-update",
+                        url_kwarg_key="pk",
+                        visible_only_when_current=True,
+                        instance_class=CustomStatementCheckResult,
+                    ),
+                    StatementAuditTwelveWeekPlatformPage(
+                        name="Add 12-week custom issue",
+                        url_name="audits:edit-equality-body-retest-custom-issue-create",
+                        url_kwarg_key="statement_audit_id",
+                        visible_only_when_current=True,
+                    ),
+                    PlatformPage(
+                        name="Remove 12-week custom issue {instance.issue_identifier}",
+                        url_name="audits:edit-equality-body-retest-custom-issue-delete-confirm",
+                        url_kwarg_key="pk",
+                        visible_only_when_current=True,
+                        instance_class=CustomStatementCheckResult,
+                    ),
+                ],
+                case_details_template_name="simplified/details/details_twelve_week_statement_checks_custom.html",
+                next_page_url_name="audits:edit-equality-body-disproportionate-burden",
+            ),
+            StatementAuditTwelveWeekPlatformPage(
+                name="Disproportionate burden",
+                url_name="audits:edit-equality-body-disproportionate-burden",
+                complete_flag_name="disproportionate_burden_complete_date",
+                case_details_form_class=AuditTwelveWeekDisproportionateBurdenUpdateForm,
+                case_details_template_name="cases/details/details.html",
+                next_page_url_name="audits:edit-equality-body-retest-statement-summary",
+            ),
+            StatementAuditTwelveWeekPlatformPage(
+                name="Statement summary",
+                url_name="audits:edit-equality-body-retest-statement-summary",
+                complete_flag_name="summary_complete_date",
+                next_page_url_name="audits:edit-equality-body-retest-statement-decision",
+            ),
+            StatementAuditTwelveWeekPlatformPage(
+                name="Statement compliance",
+                url_name="audits:edit-equality-body-retest-statement-decision",
+                complete_flag_name="compliance_complete_date",
+                case_details_template_name="simplified/details/details_twelve_week_statement_compliance.html",
+                next_page_url_name="audits:next-equality-body-statement-retest",
+            ),
+            StatementAuditTwelveWeekPlatformPage(
+                name="+ Start new statement retest",
+                url_name="audits:next-equality-body-statement-retest",
+                case_details_template_name="simplified/details/details_twelve_week_next_statement_retest.html",
+                next_page_url_name="simplified:edit-retest-overview",
             ),
         ],
     ),

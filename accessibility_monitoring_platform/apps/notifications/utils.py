@@ -326,15 +326,15 @@ def get_post_case_tasks(user: User) -> list[Task]:
                 description="Website compliance decision not set",
                 action="View retest",
             )
-            task.options: list[Link] = [
-                Link(
-                    label="View retest",
-                    url=reverse(
-                        "audits:retest-compliance-update",
-                        kwargs={"pk": wcag_audit_retest.id},
-                    ),
-                )
-            ]
+            # task.options: list[Link] = [
+            #     Link(
+            #         label="View retest",
+            #         url=reverse(
+            #             "audits:retest-compliance-update",
+            #             kwargs={"pk": wcag_audit_retest.id},
+            #         ),
+            #     )
+            # ]
             tasks.append(task)
 
     return tasks

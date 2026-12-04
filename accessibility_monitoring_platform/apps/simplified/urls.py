@@ -36,7 +36,6 @@ from .views import (
     CaseReportReadyForQAUpdateView,
     CaseReportSentOnUpdateView,
     CaseRequestContactDetailsUpdateView,
-    CaseRetestCreateErrorTemplateView,
     CaseRetestOverviewTemplateView,
     CaseReviewChangesUpdateView,
     CaseSearchView,
@@ -274,11 +273,6 @@ urlpatterns: list[URLPattern] = [
         "<int:pk>/retest-overview/",
         login_required(CaseRetestOverviewTemplateView.as_view()),
         name="edit-retest-overview",
-    ),
-    path(
-        "<int:pk>/retest-create-error/",
-        login_required(CaseRetestCreateErrorTemplateView.as_view()),
-        name="retest-create-error",
     ),
     path(
         "<int:pk>/zendesk-tickets/",
