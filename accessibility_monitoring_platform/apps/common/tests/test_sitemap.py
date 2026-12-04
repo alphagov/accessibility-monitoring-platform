@@ -50,8 +50,8 @@ from ..sitemap import (
     WcagAuditInitialPagesPlatformPage,
     WcagAuditInitialPlatformPage,
     WcagAuditPlatformPage,
-    WcagAuditRetestPagesPlatformPage,
     WcagAuditTwelveWeekPlatformPage,
+    WcagAuditTwelveWeekRetestPagesPlatformPage,
     build_sitemap_by_url_name,
     build_sitemap_for_current_page,
     get_platform_page_by_url_name,
@@ -556,7 +556,7 @@ def test_audit_retest_pages_platform_page():
     )
 
     assert isinstance(
-        audit_retest_pages_platform_page, WcagAuditRetestPagesPlatformPage
+        audit_retest_pages_platform_page, WcagAuditTwelveWeekRetestPagesPlatformPage
     )
     assert audit_retest_pages_platform_page.instance_class == WcagAudit
     assert audit_retest_pages_platform_page.url_kwarg_key == "pk"

@@ -255,6 +255,12 @@ class AuditOverview(models.Model):
         return self.simplified_case.wcagaudit_set.filter(is_deleted=False)
 
     @property
+    def last_retest_wcag_audit(self) -> WcagAudit | None:
+        return self.wcag_audits.exclude(
+            audit_round_type=WcagAudit.AuditRoundType.INITIAL
+        ).last()
+
+    @property
     def initial_wcag_audit(self) -> WcagAudit | None:
         return self.wcag_audits.filter(
             audit_round_type=WcagAudit.AuditRoundType.INITIAL
@@ -348,6 +354,12 @@ class AuditOverview(models.Model):
     @property
     def statement_audits(self) -> QuerySet[StatementAudit]:
         return self.simplified_case.statementaudit_set.filter(is_deleted=False)
+
+    @property
+    def last_retest_statement_audit(self) -> StatementAudit | None:
+        return self.statement_audits.exclude(
+            audit_round_type=StatementAudit.AuditRoundType.INITIAL
+        ).last()
 
     @property
     def initial_statement_audit(self) -> StatementAudit | None:

@@ -32,7 +32,6 @@ from ..models import (
 from ..utils import (
     add_to_wcag_check_result_initial_notes_history,
     add_to_wcag_check_result_restest_notes_history,
-    build_equality_body_retest_context_data,
     create_mandatory_pages_for_new_audit,
     create_or_update_wcag_check_result_initials_for_page,
     create_retest_wcag_audit_and_check_results,
@@ -55,7 +54,6 @@ from .create_test_data import (
     create_initial_wcag_audit,
     create_retest_statement_audit,
     create_retest_wcag_audit,
-    create_simplified_case_with_initial_and_12_week_audits,
 )
 
 TODAY: date = date.today()
@@ -1567,40 +1565,3 @@ def test_add_to_wcag_check_result_restest_notes_history_changed():
     )
 
     assert WcagCheckResultRetestNotesHistory.objects.all().count() == 1
-
-
-@pytest.mark.django_db
-def test_build_equality_body_retest_context_data():
-    simplified_case: SimplifiedCase = (
-        create_simplified_case_with_initial_and_12_week_audits()
-    )
-    initial_wcag_audit: WcagAudit = simplified_case.audit_overview.initial_wcag_audit
-    initial_statement_audit: StatementAudit = (
-        simplified_case.audit_overview.initial_statement_audit
-    )
-    last_twelve_week_wcag_audit: WcagAudit = (
-        simplified_case.audit_overview.last_twelve_week_wcag_audit
-    )
-    wcag_audit: WcagAudit = create_retest_wcag_audit(
-        initial_wcag_audit=initial_wcag_audit,
-        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
-    )
-    statement_audit: StatementAudit = create_retest_statement_audit(
-        initial_statement_audit=initial_statement_audit,
-        audit_round_type=StatementAudit.AuditRoundType.EQUALITY_BODY,
-    )
-
-    wcag_audit_context: dict[str, Any] = build_equality_body_retest_context_data(
-        wcag_audit=wcag_audit
-    )
-    statement_audit_context: dict[str, Any] = build_equality_body_retest_context_data(
-        statement_audit=statement_audit
-    )
-
-    assert wcag_audit_context == statement_audit_context
-    assert wcag_audit_context["initial_wcag_audit"] == initial_wcag_audit
-    assert (
-        wcag_audit_context["last_twelve_week_wcag_audit"] == last_twelve_week_wcag_audit
-    )
-    assert wcag_audit_context["statement_audit"] == statement_audit
-    assert wcag_audit_context["wcag_audit"] == wcag_audit

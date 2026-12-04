@@ -366,6 +366,42 @@ def get_next_platform_page_twelve_week(
     )
 
 
+def get_next_platform_page_equality_body(
+    wcag_audit: WcagAudit, current_page: WcagPageRetest | None = None
+) -> PlatformPage:
+    """
+    Return the platform page page to go to when a save and continue button is
+    pressed on the page where pages or check results are retested.
+    """
+    if wcag_audit.wcag_page_retests.count() == 0:
+        return get_platform_page_by_url_name(
+            url_name="audits:edit-equality-body-retest-wcag-summary",
+            instance=wcag_audit,
+        )
+
+    if current_page is None:
+        return get_platform_page_by_url_name(
+            url_name="audits:edit-equality-body-wcag-page-retest-check-results",
+            instance=wcag_audit.wcag_page_retests.first(),
+        )
+
+    if wcag_audit.wcag_page_retests.last() == current_page:
+        return get_platform_page_by_url_name(
+            url_name="audits:edit-equality-body-retest-wcag-summary",
+            instance=wcag_audit,
+        )
+
+    wcag_page_retests: list[WcagPageRetest] = list(wcag_audit.wcag_page_retests)
+    current_page_position: int = index_or_404(
+        items=wcag_page_retests, item=current_page
+    )
+    next_page: WcagPageRetest = wcag_page_retests[current_page_position + 1]
+    return get_platform_page_by_url_name(
+        url_name="audits:edit-equality-body-wcag-page-retest-check-results",
+        instance=next_page,
+    )
+
+
 def other_wcag_page_initial_failed_wcag_check_result_initials(
     wcag_page_initial: WcagPageInitial,
 ) -> dict[WcagDefinition, list[WcagCheckResultInitial]]:
@@ -462,25 +498,26 @@ def get_audit_summary_context(
     """Return the context for test summary pages"""
     audit_overview: AuditOverview = simplified_case.audit_overview
     initial_wcag_audit: WcagAudit | None = audit_overview.initial_wcag_audit
-    wcag_audit_12_week: WcagAudit | None = audit_overview.last_twelve_week_wcag_audit
+    last_retest_wcag_audit: WcagAudit | None = audit_overview.last_retest_wcag_audit
     initial_statement_audit: StatementAudit | None = (
         audit_overview.initial_statement_audit
     )
-    statement_audit_12_week: StatementAudit | None = (
-        audit_overview.last_twelve_week_statement_audit
+    last_retest_statement: StatementAudit | None = (
+        audit_overview.last_retest_statement_audit
     )
+
     context: dict[str, Any] = {}
     show_failures_by_page: bool = "page-view" in request.GET
     show_all: bool = "show-all" in request.GET
     context["show_failures_by_page"] = show_failures_by_page
     context["show_all"] = show_all
-    context["enable_12_week_ui"] = wcag_audit_12_week is not None
+    context["enable_12_week_ui"] = last_retest_wcag_audit is not None
     context["initial_wcag_audit"] = initial_wcag_audit
-    context["wcag_audit_12_week"] = wcag_audit_12_week
+    context["last_retest_wcag_audit"] = last_retest_wcag_audit
     context["initial_statement_audit"] = initial_statement_audit
-    context["statement_audit_12_week"] = statement_audit_12_week
-    if statement_audit_12_week is not None:
-        context["statement_audit"] = statement_audit_12_week
+    context["last_retest_statement"] = last_retest_statement
+    if last_retest_statement is not None:
+        context["statement_audit"] = last_retest_statement
     else:
         context["statement_audit"] = initial_statement_audit
 
@@ -513,9 +550,9 @@ def get_audit_summary_context(
             items=summary_wcag_check_results, group_by_attr="wcag_page_initial"
         )
 
-        if wcag_audit_12_week is not None:
+        if last_retest_wcag_audit is not None:
             context["pages_with_retest_notes"] = WcagPageRetest.objects.filter(
-                wcag_audit=wcag_audit_12_week
+                wcag_audit=last_retest_wcag_audit
             ).exclude(notes="")
 
         summary_wcag_check_results_by_wcag: dict[
@@ -534,8 +571,8 @@ def get_audit_summary_context(
     summary_statement_check_results: list[SummaryStatementCheckResult] = []
 
     statement_check_results: QuerySet[StatementCheckResult] = (
-        statement_audit_12_week.statement_check_results
-        if statement_audit_12_week is not None
+        last_retest_statement.statement_check_results
+        if last_retest_statement is not None
         else initial_statement_audit.statement_check_results
     )
 
@@ -588,8 +625,8 @@ def get_audit_summary_context(
             summary_statement_check_results.append(summary_statement_check_result)
 
     if initial_statement_audit.all_overview_statement_checks_have_passed or (
-        statement_audit_12_week is not None
-        and statement_audit_12_week.all_overview_statement_checks_have_passed
+        last_retest_statement is not None
+        and last_retest_statement.all_overview_statement_checks_have_passed
     ):
         pass
     else:
@@ -668,28 +705,3 @@ def add_to_wcag_check_result_restest_notes_history(
             retest_state=wcag_check_result_retest.retest_state,
             notes=wcag_check_result_retest.notes,
         )
-
-
-def build_equality_body_retest_context_data(
-    wcag_audit: WcagAudit | None = None, statement_audit: StatementAudit | None = None
-) -> dict[str, Any]:
-    """Populate context data for equality body retest template rendering"""
-    context: dict[str, Any] = {}
-
-    if wcag_audit is not None:
-        statement_audit: StatementAudit = (
-            wcag_audit.simplified_case.audit_overview.last_statement_audit
-        )
-    else:
-        wcag_audit: WcagAudit = (
-            statement_audit.simplified_case.audit_overview.last_equality_body_wcag_audit
-        )
-
-    audit_overview: AuditOverview = statement_audit.simplified_case.audit_overview
-
-    context["initial_wcag_audit"] = audit_overview.initial_wcag_audit
-    context["last_twelve_week_wcag_audit"] = audit_overview.last_twelve_week_wcag_audit
-    context["statement_audit"] = statement_audit
-    context["wcag_audit"] = wcag_audit
-
-    return context

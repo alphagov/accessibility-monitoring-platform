@@ -74,12 +74,12 @@ from .base import (
 )
 
 
-class WcagAuditRetestMetadataUpdateView(WcagAuditUpdateView):
+class WcagAuditTwelveWeekRetestMetadataUpdateView(WcagAuditUpdateView):
 
     form_class: type[WcagAuditRetestMetadataUpdateForm] = (
         WcagAuditRetestMetadataUpdateForm
     )
-    template_name: str = "audits/forms/twelve_week_retest_metadata.html"
+    template_name: str = "audits/forms/retest_metadata.html"
 
     def get_next_platform_page(self):
         wcag_audit: WcagAudit = self.object
@@ -96,10 +96,10 @@ class WcagAuditRetestMetadataUpdateView(WcagAuditUpdateView):
         )
 
 
-class WcagAuditRetestPagesView(WcagAuditUpdateView):
+class WcagAuditTwelveWeekRetestPagesView(WcagAuditUpdateView):
 
     form_class: type[WcagAuditRetestPagesUpdateForm] = WcagAuditRetestPagesUpdateForm
-    template_name: str = "audits/forms/twelve_week_pages.html"
+    template_name: str = "audits/forms/retest_pages.html"
 
     def get_next_platform_page(self):
         wcag_audit: WcagAudit = self.object
@@ -148,7 +148,7 @@ class WcagPageRetestCheckResultsUpdateView(NextPlatformPageMixin, UpdateView):
 
     model: type[WcagPageRetest] = WcagPageRetest
     form_class: type[WcagPageRetestUpdateForm] = WcagPageRetestUpdateForm
-    template_name: str = "audits/forms/twelve_week_wcag_page_retest_checks.html"
+    template_name: str = "audits/forms/wcag_page_retest_checks.html"
     context_object_name: str = "wcag_page_retest"
 
     def get_next_platform_page(self):
@@ -225,7 +225,7 @@ class WcagPageRetestCheckResultsUpdateView(NextPlatformPageMixin, UpdateView):
         return HttpResponseRedirect(self.get_success_url())
 
 
-class TwelveWeekWcagAuditSummaryFirstUpdateView(
+class RetestWcagAuditSummaryFirstUpdateView(
     AuditSummaryFirstMixin, WcagAuditUpdateView
 ):
 
@@ -233,7 +233,7 @@ class TwelveWeekWcagAuditSummaryFirstUpdateView(
     template_name: str = "audits/forms/test_summary_wcag.html"
 
 
-class WcagAuditComplianceRetestUpdateView(WcagAuditUpdateView):
+class RetestWcagAuditComplianceUpdateView(WcagAuditUpdateView):
 
     form_class: type[RetestWcagAuditComplianceUpdateForm] = (
         RetestWcagAuditComplianceUpdateForm

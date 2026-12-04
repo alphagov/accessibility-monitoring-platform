@@ -1,28 +1,24 @@
-"""
-Views for audits app (called tests by users)
-"""
+"""Views for equality body-requested testing"""
 
-from typing import Any
-
-from django.forms.models import ModelForm
-from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
-from django.views.generic.edit import UpdateView
 
-from ...common.views import NextPlatformPageMixin
+from ...common.sitemap import get_platform_page_by_url_name
 from ...simplified.models import SimplifiedCase
-from ...simplified.utils import (
-    record_simplified_model_create_event,
-    record_simplified_model_update_event,
-)
-from ..models import StatementAudit, WcagAudit
+from ...simplified.utils import record_simplified_model_create_event
+from ..forms import WcagAuditRetestMetadataUpdateForm, WcagAuditRetestPagesUpdateForm
+from ..models import StatementAudit, WcagAudit, WcagPageRetest
 from ..utils import (
-    build_equality_body_retest_context_data,
     create_statement_audit_and_check_results,
     create_wcag_check_result_retests_for_wcag_audit,
+    get_next_platform_page_equality_body,
 )
-from .base import StatementAuditUpdateView
+from .twelve_week import (
+    WcagAuditTwelveWeekRetestMetadataUpdateView,
+    WcagAuditTwelveWeekRetestPagesView,
+    WcagPageRetestCheckResultsUpdateView,
+)
 
 
 def create_equality_body_retest(request: HttpRequest, case_id: int) -> HttpResponse:
@@ -55,41 +51,43 @@ def create_equality_body_retest(request: HttpRequest, case_id: int) -> HttpRespo
         simplified_case=simplified_case,
     )
     return redirect(
-        reverse("audits:retest-metadata-update", kwargs={"pk": wcag_audit.id})
+        reverse(
+            "audits:edit-equality-body-retest-metadata", kwargs={"pk": wcag_audit.id}
+        )
     )
 
 
-class EqualityBodyRetestWcagAuditUpdateView(NextPlatformPageMixin, UpdateView):
+class WcagAuditEqualityBodyRetestMetadataUpdateView(
+    WcagAuditTwelveWeekRetestMetadataUpdateView
+):
 
-    model: type[WcagAudit] = WcagAudit
-    context_object_name: str = "wcag_audit"
+    form_class: type[WcagAuditRetestMetadataUpdateForm] = (
+        WcagAuditRetestMetadataUpdateForm
+    )
+    template_name: str = "audits/forms/retest_metadata.html"
 
-    def get_context_data(self, **kwargs: dict[str, Any]) -> dict[str, Any]:
-        """Populate context data for template rendering"""
-        context: dict[str, Any] = super().get_context_data(**kwargs)
+    def get_next_platform_page(self):
         wcag_audit: WcagAudit = self.object
-        context.update(build_equality_body_retest_context_data(wcag_audit=wcag_audit))
-        return context
-
-    def form_valid(self, form: ModelForm) -> HttpResponseRedirect:
-        """Add record event on change"""
-        if form.changed_data:
-            self.object: WcagAudit = form.save(commit=False)
-            record_simplified_model_update_event(
-                user=self.request.user,
-                model_object=self.object,
-                simplified_case=self.object.simplified_case,
-            )
-        return super().form_valid(form)
-
-
-class EqualityBodyRetestStatementAuditUpdateView(StatementAuditUpdateView):
-
-    def get_context_data(self, **kwargs: dict[str, Any]) -> dict[str, Any]:
-        """Populate context data for template rendering"""
-        context: dict[str, Any] = super().get_context_data(**kwargs)
-        statement_audit: StatementAudit = self.object
-        context.update(
-            build_equality_body_retest_context_data(statement_audit=statement_audit)
+        return get_platform_page_by_url_name(
+            url_name="audits:edit-equality-body-retest-pages", instance=wcag_audit
         )
-        return context
+
+
+class WcagAuditEqualityBodyRetestPagesView(WcagAuditTwelveWeekRetestPagesView):
+
+    form_class: type[WcagAuditRetestPagesUpdateForm] = WcagAuditRetestPagesUpdateForm
+
+    def get_next_platform_page(self):
+        wcag_audit: WcagAudit = self.object
+        return get_next_platform_page_equality_body(wcag_audit=wcag_audit)
+
+
+class WcagPageEqualityBodyRetestCheckResultsUpdateView(
+    WcagPageRetestCheckResultsUpdateView
+):
+
+    def get_next_platform_page(self):
+        wcag_page_retest: WcagPageRetest = self.object
+        return get_next_platform_page_equality_body(
+            wcag_audit=wcag_page_retest.wcag_audit, current_page=wcag_page_retest
+        )

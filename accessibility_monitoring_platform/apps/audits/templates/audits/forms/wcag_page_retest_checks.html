@@ -57,7 +57,7 @@
 {% endblock %}
 
 {% block form %}
-    <form method="post" action="{% url 'audits:edit-wcag-page-retest-check-results' object.id %}">
+    <form method="post" action="{% url sitemap.current_platform_page.url_name object.id %}">
         <div class="govuk-grid-row">
             {% include 'common/form_hidden_fields.html' with hidden_fields=form.hidden_fields %}
             <div class="govuk-grid-column-full">
