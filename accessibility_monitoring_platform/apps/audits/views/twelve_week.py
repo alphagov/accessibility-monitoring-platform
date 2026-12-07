@@ -319,13 +319,13 @@ class TwelveWeekDeleteStatementPageUpdateView(DeleteStatementPageUpdateView):
         )
 
 
-class TwelveWeekStatementBackupUpdateView(StatementBackupUpdateView):
+class RetestStatementBackupUpdateView(StatementBackupUpdateView):
     """View to backup statement in 12-week retest"""
 
     form_class: type[StatementAuditStatementBackupUpdateForm] = (
         StatementAuditStatementBackupUpdateForm
     )
-    template_name: str = "audits/forms/twelve_week_statement_backup.html"
+    template_name: str = "audits/forms/retest_statement_backup.html"
 
 
 class StatementCheckResultRetestFormsetView(StatementAuditUpdateView):

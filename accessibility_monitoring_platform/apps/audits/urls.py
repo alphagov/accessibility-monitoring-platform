@@ -17,6 +17,8 @@ from .views.base import (
     restore_wcag_page_initial,
 )
 from .views.equality_body import (
+    EqualityBodyAddStatementPageUpdateView,
+    EqualityBodyDeleteStatementPageUpdateView,
     NextEqualityBodyWcagAuditUpdateView,
     WcagAuditEqualityBodyRetestMetadataUpdateView,
     WcagAuditEqualityBodyRetestPagesView,
@@ -62,13 +64,13 @@ from .views.twelve_week import (
     AuditRetestStatementWebsiteFormView,
     NextTwelveWeekStatementAuditUpdateView,
     NextTwelveWeekWcagAuditUpdateView,
+    RetestStatementBackupUpdateView,
     RetestWcagAuditComplianceUpdateView,
     RetestWcagAuditSummaryFirstUpdateView,
     TwelveWeekAddStatementPageUpdateView,
     TwelveWeekDeleteStatementPageUpdateView,
     TwelveWeekDisproportionateBurdenUpdateView,
     TwelveWeekStatementAuditOverviewUpdateView,
-    TwelveWeekStatementBackupUpdateView,
     TwelveWeekStatementComplianceStatementUpdateView,
     TwelveWeekStatementSummaryFirstUpdateView,
     WcagAuditTwelveWeekRetestMetadataUpdateView,
@@ -254,7 +256,7 @@ urlpatterns: list[URLPattern] = [
     ),
     path(
         "<int:pk>/edit-audit-retest-statement-backup/",
-        login_required(TwelveWeekStatementBackupUpdateView.as_view()),
+        login_required(RetestStatementBackupUpdateView.as_view()),
         name="edit-audit-retest-statement-backup",
     ),
     path(
@@ -371,17 +373,17 @@ urlpatterns: list[URLPattern] = [
     ),
     path(
         "<int:pk>/edit-equality-body-retest-statement-pages/",
-        login_required(TwelveWeekAddStatementPageUpdateView.as_view()),
+        login_required(EqualityBodyAddStatementPageUpdateView.as_view()),
         name="edit-equality-body-retest-statement-pages",
     ),
     path(
         "<int:pk>/edit-equality-body-retest-remove-statement-page/",
-        login_required(TwelveWeekDeleteStatementPageUpdateView.as_view()),
+        login_required(EqualityBodyDeleteStatementPageUpdateView.as_view()),
         name="edit-equality-body-retest-remove-statement-page",
     ),
     path(
         "<int:pk>/edit-equality-body-retest-statement-backup/",
-        login_required(TwelveWeekStatementBackupUpdateView.as_view()),
+        login_required(RetestStatementBackupUpdateView.as_view()),
         name="edit-equality-body-retest-statement-backup",
     ),
     path(

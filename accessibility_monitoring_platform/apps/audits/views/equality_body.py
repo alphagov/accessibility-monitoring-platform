@@ -8,14 +8,16 @@ from ...common.sitemap import get_platform_page_by_url_name
 from ...simplified.models import SimplifiedCase
 from ...simplified.utils import record_simplified_model_create_event
 from ..forms import WcagAuditRetestMetadataUpdateForm, WcagAuditRetestPagesUpdateForm
-from ..models import StatementAudit, WcagAudit, WcagPageRetest
+from ..models import StatementAudit, StatementPage, WcagAudit, WcagPageRetest
 from ..utils import (
     create_statement_audit_and_check_results,
     create_wcag_check_result_retests_for_wcag_audit,
     get_next_platform_page_equality_body,
 )
+from .base import DeleteStatementPageUpdateView
 from .twelve_week import (
     NextTwelveWeekWcagAuditUpdateView,
+    TwelveWeekAddStatementPageUpdateView,
     WcagAuditTwelveWeekRetestMetadataUpdateView,
     WcagAuditTwelveWeekRetestPagesView,
     WcagPageRetestCheckResultsUpdateView,
@@ -102,4 +104,22 @@ class NextEqualityBodyWcagAuditUpdateView(NextTwelveWeekWcagAuditUpdateView):
         return reverse(
             "audits:edit-equality-body-retest-metadata",
             kwargs={"pk": self.new_retest_wcag_audit.id},
+        )
+
+
+class EqualityBodyAddStatementPageUpdateView(TwelveWeekAddStatementPageUpdateView):
+    template_name: str = "audits/forms/equality_body_add_statement_link.html"
+
+
+class EqualityBodyDeleteStatementPageUpdateView(DeleteStatementPageUpdateView):
+    template_name: str = "audits/forms/equality_body_statement_page_delete.html"
+
+    def get_success_url(self) -> str:
+        """Return to the list of statement links"""
+        statement_page: StatementPage = self.object
+        return reverse(
+            "audits:edit-equality-body-retest-statement-pages",
+            kwargs={
+                "pk": statement_page.audit_overview.last_equality_body_statement_audit.id
+            },
         )

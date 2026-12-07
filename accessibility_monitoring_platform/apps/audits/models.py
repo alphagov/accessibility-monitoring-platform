@@ -504,14 +504,10 @@ class AuditRound(VersionModel):
 
     @property
     def round_suffix(self) -> str:
-        if (
-            self.audit_round_type == AuditRound.AuditRoundType.INITIAL
-            or self.audit_round_type == AuditRound.AuditRoundType.TWELVE_WEEK
-        ):
+        if self.audit_round_type == AuditRound.AuditRoundType.INITIAL:
             round_suffix: str = ""
         else:
-            round_number: int = self.round_number - 1
-            round_suffix: str = f" #{round_number}"
+            round_suffix: str = f" #{self.round_number}"
         return round_suffix
 
     @property
