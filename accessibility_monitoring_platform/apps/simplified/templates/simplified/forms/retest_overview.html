@@ -1,15 +1,7 @@
 {% extends 'common/case_form.html' %}
 
 {% block preform %}
-{% if case.archive %}
-    <div class="govuk-grid-row">
-        <div class="govuk-grid-column-full">
-            <p class="govuk-body">
-                Retests are disabled for archived cases. Start a new a case to test the website.
-            </p>
-        </div>
-    </div>
-{% else %}
+{% if case.audit_overview.initial_wcag_audit %}
     {% include 'simplified/helpers/email_templates.html' %}
     <div class="govuk-grid-row amp-margin-top-20">
         <div class="govuk-grid-column-full govuk-button-group">
@@ -55,6 +47,14 @@
                 </div>
                 <hr class="amp-width-100 amp-margin-bottom-30" />
             {% endfor %}
+        </div>
+    </div>
+{% else %}
+    <div class="govuk-grid-row">
+        <div class="govuk-grid-column-full">
+            <p class="govuk-body">
+                Retests are disabled for cases without initial tests. Start a new a case to test the website.
+            </p>
         </div>
     </div>
 {% endif %}
