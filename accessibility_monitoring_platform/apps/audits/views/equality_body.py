@@ -1,14 +1,29 @@
 """Views for equality body-requested testing"""
 
+from typing import Any
+
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 
-from ...common.sitemap import get_platform_page_by_url_name
+from ...common.sitemap import PlatformPage, get_platform_page_by_url_name
 from ...simplified.models import SimplifiedCase
-from ...simplified.utils import record_simplified_model_create_event
-from ..forms import WcagAuditRetestMetadataUpdateForm, WcagAuditRetestPagesUpdateForm
-from ..models import StatementAudit, StatementPage, WcagAudit, WcagPageRetest
+from ...simplified.utils import (
+    record_simplified_model_create_event,
+    record_simplified_model_update_event,
+)
+from ..forms import (
+    StatementCheckResultRetestFormset,
+    WcagAuditRetestMetadataUpdateForm,
+    WcagAuditRetestPagesUpdateForm,
+)
+from ..models import (
+    CustomStatementCheckResult,
+    StatementAudit,
+    StatementPage,
+    WcagAudit,
+    WcagPageRetest,
+)
 from ..utils import (
     create_statement_audit_and_check_results,
     create_wcag_check_result_retests_for_wcag_audit,
@@ -16,8 +31,14 @@ from ..utils import (
 )
 from .base import DeleteStatementPageUpdateView
 from .twelve_week import (
+    NextTwelveWeekStatementAuditUpdateView,
     NextTwelveWeekWcagAuditUpdateView,
     TwelveWeekAddStatementPageUpdateView,
+    TwelveWeekRetestCustomStatementIssueConfirmDeleteTemplateView,
+    TwelveWeekRetestCustomStatementIssueCreateView,
+    TwelveWeekRetestCustomStatementIssueListFormView,
+    TwelveWeekRetestCustomStatementIssueUpdateView,
+    TwelveWeekStatementAuditOverviewUpdateView,
     WcagAuditTwelveWeekRetestMetadataUpdateView,
     WcagAuditTwelveWeekRetestPagesView,
     WcagPageRetestCheckResultsUpdateView,
@@ -122,4 +143,138 @@ class EqualityBodyDeleteStatementPageUpdateView(DeleteStatementPageUpdateView):
             kwargs={
                 "pk": statement_page.audit_overview.last_equality_body_statement_audit.id
             },
+        )
+
+
+class EqualityBodyStatementAuditOverviewUpdateView(
+    TwelveWeekStatementAuditOverviewUpdateView
+):
+
+    def get_next_platform_page(self) -> PlatformPage:
+        statement_audit: StatementAudit = self.object
+        if statement_audit.all_overview_statement_checks_have_passed:
+            return get_platform_page_by_url_name(
+                url_name="audits:edit-equality-body-retest-statement-website",
+                instance=statement_audit,
+            )
+        return get_platform_page_by_url_name(
+            url_name="audits:edit-equality-body-retest-statement-custom",
+            instance=statement_audit,
+        )
+
+    def get_context_data(self, **kwargs: dict[str, Any]) -> dict[str, Any]:
+        """Get context data for template rendering"""
+        context: dict[str, Any] = super().get_context_data(**kwargs)
+        statement_check_results_formset: StatementCheckResultRetestFormset = context[
+            "statement_check_results_formset"
+        ]
+        for form in statement_check_results_formset.forms:
+            form.fields["public_comment"].label = "12-week email comment"
+
+        statement_audit: StatementAudit = self.object
+        context["next_platform_pages"] = [
+            get_platform_page_by_url_name(
+                url_name="audits:edit-equality-body-retest-statement-website",
+                instance=statement_audit,
+            ),
+            get_platform_page_by_url_name(
+                url_name="audits:edit-equality-body-retest-statement-custom",
+                instance=statement_audit,
+            ),
+        ]
+        return context
+
+
+class EqualityBodyRetestCustomStatementIssueFormView(
+    TwelveWeekRetestCustomStatementIssueListFormView
+):
+    """
+    View to add/update custom statement issues check results at 12-weeks
+    """
+
+    template_name: str = (
+        "audits/statement_checks/custom_statement_issue_equality_body_list.html"
+    )
+
+
+class EqualityBodyRetestCustomStatementIssueUpdateView(
+    TwelveWeekRetestCustomStatementIssueUpdateView
+):
+    template_name: str = (
+        "audits/statement_checks/custom_statement_issue_equality_body_update.html"
+    )
+
+    def get_success_url(self) -> str:
+        """Return to the list of custom issues"""
+        custom_issue: CustomStatementCheckResult = self.object
+        url: str = reverse(
+            "audits:edit-equality-body-retest-statement-custom",
+            kwargs={
+                "pk": custom_issue.simplified_case.audit_overview.last_equality_body_statement_audit.id
+            },
+        )
+        return f"{url}#{custom_issue.issue_identifier}"
+
+
+class EqualityBodyRetestCustomStatementIssueCreateView(
+    TwelveWeekRetestCustomStatementIssueCreateView
+):
+    template_name: str = "audits/forms/custom_statement_issue_equality_body_create.html"
+
+    def get_success_url(self) -> str:
+        """Return to the list of custom issues"""
+        custom_issue: CustomStatementCheckResult = self.object
+        record_simplified_model_create_event(
+            user=self.request.user,
+            model_object=custom_issue,
+            simplified_case=custom_issue.simplified_case,
+        )
+        url: str = reverse(
+            "audits:edit-equality-body-retest-statement-custom",
+            kwargs={
+                "pk": custom_issue.simplified_case.audit_overview.last_equality_body_statement_audit.id
+            },
+        )
+        return f"{url}#{custom_issue.issue_identifier}"
+
+
+class EqualityBodyRetestCustomStatementIssueConfirmDeleteTemplateView(
+    TwelveWeekRetestCustomStatementIssueConfirmDeleteTemplateView
+):
+    template_name: str = (
+        "audits/statement_checks/custom_statement_issue_equality_body_confirm_delete.html"
+    )
+
+
+def custom_statement_issue_delete_equality_body(
+    request: HttpRequest, pk: int
+) -> HttpResponse:
+    if request.method == "POST":
+        custom_issue: CustomStatementCheckResult = get_object_or_404(
+            CustomStatementCheckResult, id=pk
+        )
+        custom_issue.is_deleted = True
+        record_simplified_model_update_event(
+            user=request.user,
+            model_object=custom_issue,
+            simplified_case=custom_issue.statement_audit.simplified_case,
+        )
+        custom_issue.save()
+    return redirect(
+        reverse(
+            "audits:edit-equality-body-retest-statement-custom",
+            kwargs={"pk": custom_issue.statement_audit.id},
+        )
+    )
+
+
+class NextEqualityBodyStatementAuditUpdateView(NextTwelveWeekStatementAuditUpdateView):
+
+    template_name: str = "audits/forms/next_equality_body_statement_audit.html"
+    audit_round_type: WcagAudit.AuditRoundType = WcagAudit.AuditRoundType.EQUALITY_BODY
+
+    def get_success_url(self) -> str:
+        return reverse(
+            "audits:edit-equality-body-retest-statement-pages",
+            kwargs={"pk": self.new_retest_statement_audit.id},
         )

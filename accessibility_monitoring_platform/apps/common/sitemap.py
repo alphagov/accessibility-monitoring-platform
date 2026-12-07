@@ -642,6 +642,14 @@ class TwelveWeekStatementAuditCustomIssuesPlatformPage(
                     self.subpages = bound_subpages
 
 
+class EqualityBodyStatementAuditCustomIssuesPlatformPage(
+    TwelveWeekStatementAuditCustomIssuesPlatformPage
+):
+    audit_round_type: StatementAudit.AuditRoundType = (
+        StatementAudit.AuditRoundType.EQUALITY_BODY
+    )
+
+
 class InitialAuditStatementLinksPlatformPage(InitialStatementAuditPlatformPage):
     audit_round_type: StatementAudit.AuditRoundType = (
         StatementAudit.AuditRoundType.INITIAL
@@ -1592,13 +1600,13 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                         instance_class=CustomStatementCheckResult,
                     ),
                     StatementAuditTwelveWeekPlatformPage(
-                        name="Add 12-week custom issue",
+                        name="Add custom issue",
                         url_name="audits:edit-retest-12-week-custom-issue-create",
                         url_kwarg_key="statement_audit_id",
                         visible_only_when_current=True,
                     ),
                     PlatformPage(
-                        name="Remove 12-week custom issue {instance.issue_identifier}",
+                        name="Remove custom issue {instance.issue_identifier}",
                         url_name="audits:edit-retest-new-12-week-custom-issue-delete-confirm",
                         url_kwarg_key="pk",
                         visible_only_when_current=True,
@@ -1842,7 +1850,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                 ],
                 case_details_template_name="simplified/details/details_twelve_week_statement_checks_overview.html",
             ),
-            TwelveWeekStatementAuditCustomIssuesPlatformPage(
+            EqualityBodyStatementAuditCustomIssuesPlatformPage(
                 name="Custom issues",
                 url_name="audits:edit-equality-body-retest-statement-custom",
                 complete_flag_name="statement_custom_complete_date",
@@ -1855,13 +1863,13 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                         instance_class=CustomStatementCheckResult,
                     ),
                     StatementAuditEqualityBodyPlatformPage(
-                        name="Add 12-week custom issue",
+                        name="Add custom issue",
                         url_name="audits:edit-equality-body-retest-custom-issue-create",
                         url_kwarg_key="statement_audit_id",
                         visible_only_when_current=True,
                     ),
                     PlatformPage(
-                        name="Remove 12-week custom issue {instance.issue_identifier}",
+                        name="Remove custom issue {instance.issue_identifier}",
                         url_name="audits:edit-equality-body-retest-custom-issue-delete-confirm",
                         url_kwarg_key="pk",
                         visible_only_when_current=True,

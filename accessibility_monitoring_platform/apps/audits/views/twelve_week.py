@@ -349,7 +349,7 @@ class StatementCheckResultRetestFormsetView(StatementAuditUpdateView):
                 StatementCheckResultRetestFormset(
                     queryset=StatementCheckResult.objects.filter(
                         statement_audit=statement_audit,
-                        statement_check_result_initial__type=self.statement_check_type,
+                        type=self.statement_check_type,
                     )
                 )
             )
@@ -420,7 +420,7 @@ class TwelveWeekStatementAuditOverviewUpdateView(StatementCheckResultRetestForms
         return context
 
 
-class AuditRetestStatementWebsiteFormView(StatementCheckResultRetestFormsetView):
+class RetestStatementWebsiteFormView(StatementCheckResultRetestFormsetView):
 
     form_class: type[StatementAuditStatementWebsiteUpdateForm] = (
         StatementAuditStatementWebsiteUpdateForm
@@ -428,7 +428,7 @@ class AuditRetestStatementWebsiteFormView(StatementCheckResultRetestFormsetView)
     statement_check_type: str = StatementCheck.Type.WEBSITE
 
 
-class AuditRetestStatementComplianceFormView(StatementCheckResultRetestFormsetView):
+class RetestStatementComplianceFormView(StatementCheckResultRetestFormsetView):
     """
     View to update statement compliance check results retest
     """
@@ -439,7 +439,7 @@ class AuditRetestStatementComplianceFormView(StatementCheckResultRetestFormsetVi
     statement_check_type: str = StatementCheck.Type.COMPLIANCE
 
 
-class AuditRetestStatementNonAccessibleFormView(StatementCheckResultRetestFormsetView):
+class RetestStatementNonAccessibleFormView(StatementCheckResultRetestFormsetView):
     """
     View to update statement non-accessible check results retest
     """
@@ -450,7 +450,7 @@ class AuditRetestStatementNonAccessibleFormView(StatementCheckResultRetestFormse
     statement_check_type: str = StatementCheck.Type.NON_ACCESSIBLE
 
 
-class AuditRetestStatementPreparationFormView(StatementCheckResultRetestFormsetView):
+class RetestStatementPreparationFormView(StatementCheckResultRetestFormsetView):
     """
     View to update statement preparation check results retest
     """
@@ -461,7 +461,7 @@ class AuditRetestStatementPreparationFormView(StatementCheckResultRetestFormsetV
     statement_check_type: str = StatementCheck.Type.PREPARATION
 
 
-class AuditRetestStatementFeedbackFormView(StatementCheckResultRetestFormsetView):
+class RetestStatementFeedbackFormView(StatementCheckResultRetestFormsetView):
     """
     View to update statement feedback check results retest
     """
@@ -472,9 +472,7 @@ class AuditRetestStatementFeedbackFormView(StatementCheckResultRetestFormsetView
     statement_check_type: str = StatementCheck.Type.FEEDBACK
 
 
-class AuditRetestStatementDisproportionateFormView(
-    StatementCheckResultRetestFormsetView
-):
+class RetestStatementDisproportionateFormView(StatementCheckResultRetestFormsetView):
     """
     View to update statement disproportionate burden check results retest
     """
@@ -485,7 +483,7 @@ class AuditRetestStatementDisproportionateFormView(
     statement_check_type: str = StatementCheck.Type.DISPROPORTIONATE
 
 
-class AuditRetestCustomStatementIssueFormView(StatementAuditUpdateView):
+class TwelveWeekRetestCustomStatementIssueListFormView(StatementAuditUpdateView):
     """
     View to add/update custom statement issues check results at 12-weeks
     """
@@ -498,7 +496,7 @@ class AuditRetestCustomStatementIssueFormView(StatementAuditUpdateView):
     )
 
 
-class AuditRetestCustomStatementIssueUpdateView(UpdateView):
+class TwelveWeekRetestCustomStatementIssueUpdateView(UpdateView):
     """
     View to update an initial custom issue
     """
@@ -534,7 +532,7 @@ class AuditRetestCustomStatementIssueUpdateView(UpdateView):
         return f"{url}#{custom_issue.issue_identifier}"
 
 
-class AuditRetestCustomStatementIssueCreateView(CreateView):
+class TwelveWeekRetestCustomStatementIssueCreateView(CreateView):
 
     model: type[CustomStatementCheckResult] = CustomStatementCheckResult
     form_class: type[CustomStatementCheckResultRetestCreateForm] = (
@@ -579,7 +577,7 @@ class AuditRetestCustomStatementIssueCreateView(CreateView):
         return f"{url}#{custom_issue.issue_identifier}"
 
 
-class AuditRetestCustomStatementIssueConfirmDeleteTemplateView(TemplateView):
+class TwelveWeekRetestCustomStatementIssueConfirmDeleteTemplateView(TemplateView):
     template_name: str = (
         "audits/statement_checks/custom_statement_issue_twelve_week_confirm_delete.html"
     )
@@ -616,7 +614,7 @@ def custom_statement_issue_delete_twelve_week(
     )
 
 
-class TwelveWeekDisproportionateBurdenUpdateView(StatementAuditUpdateView):
+class RetestDisproportionateBurdenUpdateView(StatementAuditUpdateView):
 
     form_class: type[AuditTwelveWeekDisproportionateBurdenUpdateForm] = (
         AuditTwelveWeekDisproportionateBurdenUpdateForm
@@ -661,21 +659,22 @@ class NextTwelveWeekStatementAuditUpdateView(StatementAuditUpdateView):
 
     form_class: type[NextStatementAuditUpdateForm] = NextStatementAuditUpdateForm
     template_name: str = "audits/forms/next_twelve_week_statement_audit.html"
+    audit_round_type: WcagAudit.AuditRoundType = WcagAudit.AuditRoundType.TWELVE_WEEK
 
     def form_valid(self, form: ModelForm):
         previous_statement_audit: StatementAudit = self.object
         simplified_case: SimplifiedCase = previous_statement_audit.simplified_case
         audit_overview: AuditOverview = simplified_case.audit_overview
 
-        new_twelve_week_statement_audit: StatementAudit = (
+        new_retest_statement_audit: StatementAudit = (
             create_statement_audit_and_check_results(
                 audit_overview=audit_overview,
-                audit_round_type=StatementAudit.AuditRoundType.TWELVE_WEEK,
+                audit_round_type=self.audit_round_type,
             )
         )
         record_simplified_model_create_event(
             user=self.request.user,
-            model_object=new_twelve_week_statement_audit,
+            model_object=new_retest_statement_audit,
             simplified_case=simplified_case,
         )
 
@@ -686,14 +685,14 @@ class NextTwelveWeekStatementAuditUpdateView(StatementAuditUpdateView):
             message="Started statement retest",
         )
 
-        self.new_twelve_week_statement_audit = new_twelve_week_statement_audit
+        self.new_retest_statement_audit = new_retest_statement_audit
 
         return super().form_valid(form)
 
     def get_success_url(self) -> str:
         return reverse(
             "audits:edit-audit-retest-statement-pages",
-            kwargs={"pk": self.new_twelve_week_statement_audit.id},
+            kwargs={"pk": self.new_retest_statement_audit.id},
         )
 
 
