@@ -680,14 +680,14 @@ def test_audit_overview_last_edited():
     "audit_round_type,attr_name,expected_result",
     [
         (AuditRound.AuditRoundType.INITIAL, "round_suffix", ""),
-        (AuditRound.AuditRoundType.TWELVE_WEEK, "round_suffix", ""),
-        (AuditRound.AuditRoundType.EQUALITY_BODY, "round_suffix", " #-1"),
+        (AuditRound.AuditRoundType.TWELVE_WEEK, "round_suffix", " #0"),
+        (AuditRound.AuditRoundType.EQUALITY_BODY, "round_suffix", " #0"),
         (AuditRound.AuditRoundType.INITIAL, "short_name", "Initial test"),
-        (AuditRound.AuditRoundType.TWELVE_WEEK, "short_name", "12-week retest"),
+        (AuditRound.AuditRoundType.TWELVE_WEEK, "short_name", "12-week retest #0"),
         (
             AuditRound.AuditRoundType.EQUALITY_BODY,
             "short_name",
-            "Equality body retest #-1",
+            "Equality body retest #0",
         ),
         (
             AuditRound.AuditRoundType.INITIAL,
@@ -697,12 +697,12 @@ def test_audit_overview_last_edited():
         (
             AuditRound.AuditRoundType.TWELVE_WEEK,
             "short_name_with_date_of_test",
-            "12-week retest (1 April 2021)",
+            "12-week retest #0 (1 April 2021)",
         ),
         (
             AuditRound.AuditRoundType.EQUALITY_BODY,
             "short_name_with_date_of_test",
-            "Equality body retest #-1 (1 April 2021)",
+            "Equality body retest #0 (1 April 2021)",
         ),
     ],
 )

@@ -3294,7 +3294,7 @@ def test_outstanding_issues_initial_test_only(admin_client):
         response,
         """
         <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top">
-            <b>Issues remaining at 12-weeks</b>
+            <b>Issues remaining at latest retest</b>
         </td>
         <td class="amp-padding-bottom-10">N/A</td>""",
         html=True,
@@ -3304,17 +3304,7 @@ def test_outstanding_issues_initial_test_only(admin_client):
         response,
         """
         <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top">
-            <b>Pages removed at 12-weeks</b>
-        </td>
-        <td class="amp-padding-bottom-10">N/A</td>""",
-        html=True,
-    )
-
-    assertContains(
-        response,
-        """
-        <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top">
-            <b>Issues remaining at 12-weeks</b>
+            <b>Pages removed at latest retest</b>
         </td>
         <td class="amp-padding-bottom-10">N/A</td>""",
         html=True,
