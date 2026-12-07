@@ -15,6 +15,7 @@ from ..utils import (
     get_next_platform_page_equality_body,
 )
 from .twelve_week import (
+    NextTwelveWeekWcagAuditUpdateView,
     WcagAuditTwelveWeekRetestMetadataUpdateView,
     WcagAuditTwelveWeekRetestPagesView,
     WcagPageRetestCheckResultsUpdateView,
@@ -90,4 +91,15 @@ class WcagPageEqualityBodyRetestCheckResultsUpdateView(
         wcag_page_retest: WcagPageRetest = self.object
         return get_next_platform_page_equality_body(
             wcag_audit=wcag_page_retest.wcag_audit, current_page=wcag_page_retest
+        )
+
+
+class NextEqualityBodyWcagAuditUpdateView(NextTwelveWeekWcagAuditUpdateView):
+    template_name: str = "audits/forms/next_equality_body_wcag_audit.html"
+    audit_round_type: WcagAudit.AuditRoundType = WcagAudit.AuditRoundType.EQUALITY_BODY
+
+    def get_success_url(self) -> str:
+        return reverse(
+            "audits:edit-equality-body-retest-metadata",
+            kwargs={"pk": self.new_retest_wcag_audit.id},
         )

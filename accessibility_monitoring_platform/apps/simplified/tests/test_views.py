@@ -4278,6 +4278,40 @@ def test_next_page_name_with_audit_overview(
     assertContains(response, f"<b>{expected_next_page}</b>", html=True)
 
 
+def test_case_without_initial_test_retest_overview(admin_client):
+    """Test case with initial test does not show archived case text"""
+    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
+    WcagAudit.objects.create(simplified_case=simplified_case)
+    AuditOverview.objects.create(simplified_case=simplified_case)
+
+    response: HttpResponse = admin_client.get(
+        reverse("simplified:edit-retest-overview", kwargs={"pk": simplified_case.id}),
+    )
+
+    assertNotContains(
+        response,
+        "Retests are disabled for cases without initial tests. Start a new a case to test the website",
+    )
+    assertContains(response, "New retest")
+
+
+def test_case_with_initial_test_retest_overview(admin_client):
+    """Test case without initial test does not show archived case text"""
+    simplified_case: SimplifiedCase = SimplifiedCase.objects.create(
+        archive=json.dumps(CASE_ARCHIVE)
+    )
+
+    response: HttpResponse = admin_client.get(
+        reverse("simplified:edit-retest-overview", kwargs={"pk": simplified_case.id}),
+    )
+
+    assertContains(
+        response,
+        "Retests are disabled for cases without initial tests. Start a new a case to test the website",
+    )
+    assertNotContains(response, "New retest")
+
+
 def test_bulk_copy_issue_ids_to_clipboard(admin_client):
     """
     Test summary pages include option to bulk copy all issue ids for a single WCAG

@@ -17,6 +17,7 @@ from .views.base import (
     restore_wcag_page_initial,
 )
 from .views.equality_body import (
+    NextEqualityBodyWcagAuditUpdateView,
     WcagAuditEqualityBodyRetestMetadataUpdateView,
     WcagAuditEqualityBodyRetestPagesView,
     WcagPageEqualityBodyRetestCheckResultsUpdateView,
@@ -365,7 +366,7 @@ urlpatterns: list[URLPattern] = [
     ),
     path(
         "<int:pk>/next-equality-body-wcag-retest/",
-        login_required(NextTwelveWeekWcagAuditUpdateView.as_view()),
+        login_required(NextEqualityBodyWcagAuditUpdateView.as_view()),
         name="next-equality-body-wcag-retest",
     ),
     path(
