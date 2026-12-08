@@ -51,11 +51,11 @@
                     <p class="govuk-body">The current WCAG retest is incomplete.</p>
                     <p class="govuk-body">
                         The <b>retest has to be marked as completed</b> in
-                        <a href="{% url 'audits:edit-audit-retest-website-decision' wcag_audit.id %}" class="govuk-link govuk-link--no-visited-state">WCAG compliance</a>
+                        <a href="{% url 'audits:edit-equality-body-retest-website-decision' wcag_audit.id %}" class="govuk-link govuk-link--no-visited-state">WCAG compliance</a>
                         before starting a new test.
                     </p>
                 {% endif %}
-                {% if wcag_audit.simplified_case.audit_overview.twelve_week_wcag_audits %}
+                {% if wcag_audit.simplified_case.audit_overview.twelve_week_wcag_audits or wcag_audit.simplified_case.audit_overview.equality_body_wcag_audits %}
                     <h2 class="govuk-heading-m">All WCAG retests</h2>
                     <table class="govuk-table">
                         <thead class="govuk-table__head">

@@ -47,6 +47,7 @@ from .create_test_data import (
     create_initial_wcag_audit,
     create_retest_statement_audit,
     create_retest_wcag_audit,
+    create_simplified_case_and_full_test_results,
     create_simplified_case_with_initial_and_12_week_audits,
 )
 
@@ -4363,3 +4364,122 @@ def test_create_new_12_week_custom_statement_check_result_redirects(admin_client
     assert events.count() == 1
     assert events[0].parent == custom_issue
     assert events[0].event_type == SimplifiedEventHistory.Type.CREATE
+
+
+@pytest.mark.parametrize(
+    "path_name, button_name, expected_redirect_path_name",
+    [
+        (
+            "audits:edit-equality-body-retest-metadata",
+            "save",
+            "audits:edit-equality-body-retest-metadata",
+        ),
+        (
+            "audits:edit-equality-body-retest-metadata",
+            "save_continue",
+            "audits:edit-equality-body-retest-pages",
+        ),
+        (
+            "audits:edit-equality-body-retest-pages",
+            "save",
+            "audits:edit-equality-body-retest-pages",
+        ),
+        (
+            "audits:edit-equality-body-retest-wcag-summary",
+            "save",
+            "audits:edit-equality-body-retest-wcag-summary",
+        ),
+        (
+            "audits:edit-equality-body-retest-wcag-summary",
+            "save_continue",
+            "audits:edit-equality-body-retest-website-decision",
+        ),
+        (
+            "audits:edit-equality-body-retest-website-decision",
+            "save",
+            "audits:edit-equality-body-retest-website-decision",
+        ),
+        (
+            "audits:edit-equality-body-retest-website-decision",
+            "save_continue",
+            "audits:next-equality-body-wcag-retest",
+        ),
+    ],
+)
+def test_equality_body_wcag_audit_edit_redirects_based_on_button_pressed(
+    path_name,
+    button_name,
+    expected_redirect_path_name,
+    admin_client,
+):
+    """
+    Test that a successful twelve week statement audit update redirects based on
+    the button pressed
+    """
+    simplified_case: SimplifiedCase = create_simplified_case_and_full_test_results()
+    equality_body_wcag_audit: WcagAudit = (
+        simplified_case.audit_overview.last_equality_body_wcag_audit
+    )
+    equality_body_statement_audit_pk: dict[str, int] = {
+        "pk": equality_body_wcag_audit.id
+    }
+
+    response: HttpResponse = admin_client.post(
+        reverse(path_name, kwargs=equality_body_statement_audit_pk),
+        {
+            "version": equality_body_wcag_audit.version,
+            button_name: "Button value",
+            "form-TOTAL_FORMS": "0",
+            "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0",
+            "form-MAX_NUM_FORMS": "1000",
+        },
+    )
+
+    assert response.status_code == 302
+
+    expected_path: str = reverse(
+        expected_redirect_path_name, kwargs=equality_body_statement_audit_pk
+    )
+    assert response.url == expected_path
+
+
+def test_next_equality_body_wcag_audit_redirects_to_new_wcag_audit(
+    admin_client,
+):
+    """
+    Test that a successful twelve week statement audit update redirects based on
+    the button pressed
+    """
+    simplified_case: SimplifiedCase = create_simplified_case_and_full_test_results()
+    equality_body_wcag_audit: WcagAudit = (
+        simplified_case.audit_overview.last_equality_body_wcag_audit
+    )
+
+    response: HttpResponse = admin_client.post(
+        reverse(
+            "audits:next-equality-body-wcag-retest",
+            kwargs={"pk": equality_body_wcag_audit.id},
+        ),
+        {
+            "version": equality_body_wcag_audit.version,
+            "start_new_retest": "Button value",
+            "form-TOTAL_FORMS": "0",
+            "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0",
+            "form-MAX_NUM_FORMS": "1000",
+        },
+    )
+
+    assert response.status_code == 302
+
+    next_equality_body_wcag_audit: WcagAudit = WcagAudit.objects.get(
+        simplified_case=simplified_case,
+        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
+        round_number=equality_body_wcag_audit.round_number + 1,
+    )
+    expected_path: str = reverse(
+        "audits:edit-equality-body-retest-metadata",
+        kwargs={"pk": next_equality_body_wcag_audit.id},
+    )
+    assert response.url == expected_path

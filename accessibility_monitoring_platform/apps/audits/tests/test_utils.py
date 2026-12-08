@@ -39,6 +39,7 @@ from ..utils import (
     create_statement_checks_for_new_audit,
     create_wcag_check_result_retests_for_wcag_audit,
     get_audit_summary_context,
+    get_next_platform_page_equality_body,
     get_next_platform_page_twelve_week,
     get_next_platform_page_wcag_page_initial,
     get_other_pages_with_retest_notes,
@@ -54,6 +55,7 @@ from .create_test_data import (
     create_initial_wcag_audit,
     create_retest_statement_audit,
     create_retest_wcag_audit,
+    create_simplified_case_and_full_test_results,
 )
 
 TODAY: date = date.today()
@@ -688,6 +690,99 @@ def test_get_next_platform_page_twelve_week_audit_with_no_errors():
     wcag_audit_pk: dict[str, int] = {"pk": wcag_audit.id}
     assert get_next_platform_page_twelve_week(wcag_audit=wcag_audit).url == reverse(
         "audits:edit-audit-retest-wcag-summary", kwargs=wcag_audit_pk
+    )
+
+
+@pytest.mark.django_db
+def test_get_next_platform_page_audit_with_no_pages():
+    wcag_audit: WcagAudit = create_initial_wcag_audit()
+    for wcag_page_initial in WcagPageInitial.objects.filter(wcag_audit=wcag_audit):
+        wcag_page_initial.url = ""
+        wcag_page_initial.save()
+
+    platform_page: PlatformPage = get_next_platform_page_wcag_page_initial(
+        wcag_audit=wcag_audit
+    )
+
+    assert platform_page.url_name == "audits:edit-audit-wcag-summary"
+
+
+@pytest.mark.django_db
+def test_get_next_platform_page_equality_body_wcag_audit_with_pages():
+    """
+    Test get_next_platform_page_equality_body returns platform page
+    for each testable page (with errors) in audit in turn.
+    """
+    simplified_case: SimplifiedCase = create_simplified_case_and_full_test_results()
+    initial_wcag_audit: WcagAudit = simplified_case.audit_overview.initial_wcag_audit
+    equality_body_wcag_audit: WcagAudit = (
+        simplified_case.audit_overview.last_equality_body_wcag_audit
+    )
+    audit_pk: dict[str, int] = {"pk": equality_body_wcag_audit.id}
+    for wcag_page_initial in (
+        WcagPageInitial.objects.filter(wcag_audit=initial_wcag_audit)
+        .exclude(page_type=WcagPageInitial.Type.HOME)
+        .exclude(page_type=WcagPageInitial.Type.PDF)
+    ):
+        wcag_page_initial.url = ""
+        wcag_page_initial.save()
+
+    assert equality_body_wcag_audit.retestable_wcag_page_retests.count() == 2
+
+    for wcag_page_initial in initial_wcag_audit.testable_wcag_page_initials:
+        for wcag_check_result_initial in wcag_page_initial.wcag_check_result_initials:
+            wcag_check_result_initial.check_result_state = (
+                WcagCheckResultInitial.Result.ERROR
+            )
+            wcag_check_result_initial.save()
+
+    next_page: WcagPageRetest = equality_body_wcag_audit.retestable_wcag_page_retests[0]
+    next_page_pk: dict[str, int] = {"pk": next_page.id}
+    platform_page: PlatformPage = get_next_platform_page_equality_body(
+        wcag_audit=equality_body_wcag_audit
+    )
+
+    assert platform_page.url == reverse(
+        "audits:edit-equality-body-wcag-page-retest-check-results", kwargs=next_page_pk
+    )
+
+    current_page: WcagPageInitial = (
+        equality_body_wcag_audit.retestable_wcag_page_retests[0]
+    )
+    next_page: WcagPageInitial = equality_body_wcag_audit.retestable_wcag_page_retests[
+        1
+    ]
+    next_page_pk: dict[str, int] = {"pk": next_page.id}
+    platform_page: PlatformPage = get_next_platform_page_equality_body(
+        wcag_audit=equality_body_wcag_audit, current_page=current_page
+    )
+
+    assert platform_page.url == reverse(
+        "audits:edit-equality-body-wcag-page-retest-check-results", kwargs=next_page_pk
+    )
+
+    current_page: WcagPageRetest = (
+        equality_body_wcag_audit.retestable_wcag_page_retests[1]
+    )
+    platform_page: PlatformPage = get_next_platform_page_equality_body(
+        wcag_audit=equality_body_wcag_audit, current_page=current_page
+    )
+
+    assert platform_page.url == reverse(
+        "audits:edit-equality-body-retest-wcag-summary", kwargs=audit_pk
+    )
+
+
+@pytest.mark.django_db
+def test_get_next_platform_page_equality_body_audit_with_no_errors():
+    """
+    Test get_next_platform_page_equality_body returns expected platform page
+    for website compliance decision when audit has no pages with errors.
+    """
+    wcag_audit: WcagAudit = create_initial_wcag_audit()
+    wcag_audit_pk: dict[str, int] = {"pk": wcag_audit.id}
+    assert get_next_platform_page_equality_body(wcag_audit=wcag_audit).url == reverse(
+        "audits:edit-equality-body-retest-wcag-summary", kwargs=wcag_audit_pk
     )
 
 

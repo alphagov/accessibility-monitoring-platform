@@ -52,7 +52,7 @@
                         before starting a new test.
                     </p>
                 {% endif %}
-                {% if statement_audit.simplified_case.audit_overview.twelve_week_statement_audits %}
+                {% if statement_audit.simplified_case.audit_overview.twelve_week_statement_audits or statement_audit.simplified_case.audit_overview.equality_body_statement_audits %}
                     <h2 class="govuk-heading-m">All statement retests</h2>
                     <table class="govuk-table">
                         <thead class="govuk-table__head">
