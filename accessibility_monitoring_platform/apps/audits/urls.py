@@ -349,6 +349,11 @@ urlpatterns: list[URLPattern] = [
         name="next-twelve-week-statement-retest",
     ),
     path(
+        "<int:case_id>/equality-body-retest-start/",
+        login_required(create_equality_body_retest),
+        name="equality-body-retest-start",
+    ),
+    path(
         "<int:pk>/edit-equality-body-retest-metadata/",
         login_required(WcagAuditEqualityBodyRetestMetadataUpdateView.as_view()),
         name="edit-equality-body-retest-metadata",

@@ -81,6 +81,7 @@ from .forms import (
     SimplifiedCaseTwelveWeekRetestUpdateForm,
     SimplifiedCaseTwelveWeekUpdateAcknowledgedUpdateForm,
     SimplifiedCaseTwelveWeekUpdateRequestedUpdateForm,
+    SimplifiedCaseVersionUpdateForm,
     SimplifiedContactCreateForm,
     SimplifiedContactUpdateForm,
     SimplifiedEqualityBodyCorrespondenceCreateForm,
@@ -1118,19 +1119,10 @@ class CaseEqualityBodyCorrespondenceUpdateView(UpdateView):
         return HttpResponseRedirect(url)
 
 
-class CaseRetestOverviewTemplateView(CaseUpdateView):
-    template_name: str = "simplified/forms/retest_overview.html"
-    fields = ["version"]
+class CaseStartEqualityBodyRetestUpdateView(CaseUpdateView):
 
-    def get_context_data(self, **kwargs) -> dict[str, Any]:
-        """Add platform settings to context"""
-        context: dict[str, Any] = super().get_context_data(**kwargs)
-        simplified_case: SimplifiedCase = self.object
-        context["equality_body_retests"] = WcagAudit.objects.filter(
-            simplified_case=simplified_case,
-            audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
-        ).order_by("-id")
-        return context
+    form_class: type[SimplifiedCaseVersionUpdateForm] = SimplifiedCaseVersionUpdateForm
+    template_name: str = "simplified/forms/start_equality_body_retests.html"
 
 
 class CaseZendeskTicketsDetailView(HideCaseNavigationMixin, DetailView):

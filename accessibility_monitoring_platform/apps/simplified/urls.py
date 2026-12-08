@@ -36,9 +36,9 @@ from .views import (
     CaseReportReadyForQAUpdateView,
     CaseReportSentOnUpdateView,
     CaseRequestContactDetailsUpdateView,
-    CaseRetestOverviewTemplateView,
     CaseReviewChangesUpdateView,
     CaseSearchView,
+    CaseStartEqualityBodyRetestUpdateView,
     CaseStatementEnforcementUpdateView,
     CaseStatusWorkflowDetailView,
     CaseTestResultsUpdateView,
@@ -270,9 +270,9 @@ urlpatterns: list[URLPattern] = [
         name="edit-equality-body-correspondence",
     ),
     path(
-        "<int:pk>/retest-overview/",
-        login_required(CaseRetestOverviewTemplateView.as_view()),
-        name="edit-retest-overview",
+        "<int:pk>/edit-start-equality-body-retest/",
+        login_required(CaseStartEqualityBodyRetestUpdateView.as_view()),
+        name="edit-start-equality-body-retest",
     ),
     path(
         "<int:pk>/zendesk-tickets/",

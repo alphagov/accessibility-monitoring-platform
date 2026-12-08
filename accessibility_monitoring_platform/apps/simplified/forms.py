@@ -847,6 +847,15 @@ class SimplifiedEqualityBodyCorrespondenceCreateForm(forms.ModelForm):
         ]
 
 
+class SimplifiedCaseVersionUpdateForm(VersionForm):
+
+    class Meta:
+        model = SimplifiedCase
+        fields = [
+            "version",
+        ]
+
+
 class SimplifiedZendeskTicketCreateUpdateForm(forms.ModelForm):
     """
     Form for updating a zendesk ticket

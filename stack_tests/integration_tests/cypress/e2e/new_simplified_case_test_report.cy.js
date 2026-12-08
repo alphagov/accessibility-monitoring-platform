@@ -306,8 +306,9 @@ describe('Create simplified case, tests and report', () => {
     cy.contains('Save and continue').click()
 
     cy.contains('Post case').click()
-    cy.contains('Retest overview').click()
+    cy.contains('Start equality body retest').click()
+    cy.contains('.govuk-button', 'Start test').click()
 
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Retest overview`)
+    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Equality body retest metadata`)
   })
 })
