@@ -26,7 +26,6 @@ from ..forms import (
     CustomStatementCheckResultCreateUpdateForm,
     StatementAuditComplianceUpdateForm,
     StatementAuditInitialDisproportionateBurdenUpdateForm,
-    StatementAuditStatementBackupUpdateForm,
     StatementAuditStatementComplianceUpdateForm,
     StatementAuditStatementCustomUpdateForm,
     StatementAuditStatementDisproportionateUpdateForm,
@@ -71,7 +70,6 @@ from .base import (
     AuditSummaryFirstMixin,
     DeleteStatementPageUpdateView,
     StatementAuditUpdateView,
-    StatementBackupUpdateView,
     WcagAuditUpdateView,
 )
 

@@ -28,14 +28,12 @@ from ..forms import (
     NextWcagAuditUpdateForm,
     RetestStatementAuditComplianceUpdateForm,
     RetestWcagAuditComplianceUpdateForm,
-    StatementAuditStatementBackupUpdateForm,
     StatementAuditStatementComplianceUpdateForm,
     StatementAuditStatementCustomUpdateForm,
     StatementAuditStatementDisproportionateUpdateForm,
     StatementAuditStatementFeedbackUpdateForm,
     StatementAuditStatementNonAccessibleUpdateForm,
     StatementAuditStatementOverviewUpdateForm,
-    StatementAuditStatementPagesUpdateForm,
     StatementAuditStatementPreparationUpdateForm,
     StatementAuditStatementWebsiteUpdateForm,
     StatementCheckResultRetestFormset,
@@ -69,7 +67,6 @@ from .base import (
     AuditSummaryFirstMixin,
     DeleteStatementPageUpdateView,
     StatementAuditUpdateView,
-    StatementBackupUpdateView,
     WcagAuditUpdateView,
 )
 
