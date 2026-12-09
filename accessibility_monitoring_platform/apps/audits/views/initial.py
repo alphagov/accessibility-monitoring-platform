@@ -406,17 +406,6 @@ class InitialDeleteStatementPageUpdateView(DeleteStatementPageUpdateView):
         )
 
 
-class InitialStatementBackupUpdateView(StatementBackupUpdateView):
-    """
-    View to backup statement pages in initial test
-    """
-
-    form_class: type[StatementAuditStatementBackupUpdateForm] = (
-        StatementAuditStatementBackupUpdateForm
-    )
-    template_name: str = "audits/forms/initial_statement_backup.html"
-
-
 class StatementCheckResultFormsetView(StatementAuditUpdateView):
     """
     View to do statement checks as part of an audit

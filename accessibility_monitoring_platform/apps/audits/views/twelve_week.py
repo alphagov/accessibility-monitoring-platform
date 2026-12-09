@@ -74,6 +74,57 @@ from .base import (
 )
 
 
+def create_twelve_week_retest(
+    request: HttpRequest, pk: int  # pylint: disable=unused-argument
+) -> HttpResponse:
+    """
+    Start audit retest; Redirect to retest metadata page
+
+    Args:
+        request (HttpRequest): Django HttpRequest
+        pk (int): Id of audit_pverview to start retest of
+
+    Returns:
+        HttpResponse: Django HttpResponse
+    """
+    audit_overview: AuditOverview = get_object_or_404(AuditOverview, id=pk)
+    simplified_case: SimplifiedCase = audit_overview.simplified_case
+
+    twelve_week_wcag_audit: WcagAudit = create_retest_wcag_audit_and_check_results(
+        audit_overview=audit_overview,
+        audit_round_type=WcagAudit.AuditRoundType.TWELVE_WEEK,
+    )
+    record_simplified_model_create_event(
+        user=request.user,
+        model_object=twelve_week_wcag_audit,
+        simplified_case=simplified_case,
+    )
+    twelve_week_statement_audit: StatementAudit = (
+        create_statement_audit_and_check_results(
+            audit_overview=audit_overview,
+            audit_round_type=StatementAudit.AuditRoundType.TWELVE_WEEK,
+        )
+    )
+    record_simplified_model_create_event(
+        user=request.user,
+        model_object=twelve_week_statement_audit,
+        simplified_case=simplified_case,
+    )
+
+    CaseEvent.objects.create(
+        simplified_case=simplified_case,
+        done_by=request.user,
+        event_type=CaseEvent.EventType.START_RETEST,
+        message="Started retest",
+    )
+    return redirect(
+        reverse(
+            "audits:edit-audit-retest-metadata",
+            kwargs={"pk": twelve_week_wcag_audit.id},
+        )
+    )
+
+
 class WcagAuditTwelveWeekRetestMetadataUpdateView(WcagAuditUpdateView):
 
     form_class: type[WcagAuditRetestMetadataUpdateForm] = (
@@ -297,9 +348,6 @@ class NextTwelveWeekWcagAuditUpdateView(WcagAuditUpdateView):
 class TwelveWeekAddStatementPageUpdateView(AddStatementLinkUpdateView):
     """View to add statement page in 12-week retest"""
 
-    form_class: type[StatementAuditStatementPagesUpdateForm] = (
-        StatementAuditStatementPagesUpdateForm
-    )
     template_name: str = "audits/forms/twelve_week_add_statement_link.html"
 
 
@@ -317,15 +365,6 @@ class TwelveWeekDeleteStatementPageUpdateView(DeleteStatementPageUpdateView):
                 "pk": statement_page.audit_overview.last_twelve_week_statement_audit.id
             },
         )
-
-
-class RetestStatementBackupUpdateView(StatementBackupUpdateView):
-    """View to backup statement in 12-week retest"""
-
-    form_class: type[StatementAuditStatementBackupUpdateForm] = (
-        StatementAuditStatementBackupUpdateForm
-    )
-    template_name: str = "audits/forms/retest_statement_backup.html"
 
 
 class StatementCheckResultRetestFormsetView(StatementAuditUpdateView):
@@ -694,54 +733,3 @@ class NextTwelveWeekStatementAuditUpdateView(StatementAuditUpdateView):
             "audits:edit-audit-retest-statement-pages",
             kwargs={"pk": self.new_retest_statement_audit.id},
         )
-
-
-def start_retest(
-    request: HttpRequest, pk: int  # pylint: disable=unused-argument
-) -> HttpResponse:
-    """
-    Start audit retest; Redirect to retest metadata page
-
-    Args:
-        request (HttpRequest): Django HttpRequest
-        pk (int): Id of audit_pverview to start retest of
-
-    Returns:
-        HttpResponse: Django HttpResponse
-    """
-    audit_overview: AuditOverview = get_object_or_404(AuditOverview, id=pk)
-    simplified_case: SimplifiedCase = audit_overview.simplified_case
-
-    twelve_week_wcag_audit: WcagAudit = create_retest_wcag_audit_and_check_results(
-        audit_overview=audit_overview,
-        audit_round_type=WcagAudit.AuditRoundType.TWELVE_WEEK,
-    )
-    record_simplified_model_create_event(
-        user=request.user,
-        model_object=twelve_week_wcag_audit,
-        simplified_case=simplified_case,
-    )
-    twelve_week_statement_audit: StatementAudit = (
-        create_statement_audit_and_check_results(
-            audit_overview=audit_overview,
-            audit_round_type=StatementAudit.AuditRoundType.TWELVE_WEEK,
-        )
-    )
-    record_simplified_model_create_event(
-        user=request.user,
-        model_object=twelve_week_statement_audit,
-        simplified_case=simplified_case,
-    )
-
-    CaseEvent.objects.create(
-        simplified_case=simplified_case,
-        done_by=request.user,
-        event_type=CaseEvent.EventType.START_RETEST,
-        message="Started retest",
-    )
-    return redirect(
-        reverse(
-            "audits:edit-audit-retest-metadata",
-            kwargs={"pk": twelve_week_wcag_audit.id},
-        )
-    )

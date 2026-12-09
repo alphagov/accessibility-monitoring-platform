@@ -29,6 +29,8 @@ from ...simplified.utils import (
 )
 from ..forms import (
     DeleteStatementPageUpdateForm,
+    StatementAuditStatementBackupUpdateForm,
+    StatementAuditStatementPagesUpdateForm,
     StatementBackupForm,
     StatementCheckCreateUpdateForm,
     StatementCheckSearchForm,
@@ -379,6 +381,10 @@ class StatementCheckUpdateView(UpdateView):
 class AddStatementLinkUpdateView(StatementAuditUpdateView):
     """View to add statement page"""
 
+    form_class: type[StatementAuditStatementPagesUpdateForm] = (
+        StatementAuditStatementPagesUpdateForm
+    )
+
     def get_context_data(self, **kwargs: dict[str, Any]) -> dict[str, Any]:
         """Add second form to context"""
         context: dict[str, Any] = super().get_context_data(**kwargs)
@@ -473,6 +479,11 @@ class DeleteStatementPageUpdateView(UpdateView):
 
 class StatementBackupUpdateView(StatementBackupMixin, StatementAuditUpdateView):
     """View to backup statements"""
+
+    form_class: type[StatementAuditStatementBackupUpdateForm] = (
+        StatementAuditStatementBackupUpdateForm
+    )
+    template_name: str = "audits/forms/statement_backup.html"
 
     def form_valid(self, form: ModelForm) -> HttpResponseRedirect:
         """Save statement backup and add create event"""

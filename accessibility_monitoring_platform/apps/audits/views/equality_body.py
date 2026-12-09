@@ -29,11 +29,10 @@ from ..utils import (
     create_wcag_check_result_retests_for_wcag_audit,
     get_next_platform_page_equality_body,
 )
-from .base import DeleteStatementPageUpdateView
+from .base import AddStatementLinkUpdateView, DeleteStatementPageUpdateView
 from .twelve_week import (
     NextTwelveWeekStatementAuditUpdateView,
     NextTwelveWeekWcagAuditUpdateView,
-    TwelveWeekAddStatementPageUpdateView,
     TwelveWeekRetestCustomStatementIssueConfirmDeleteTemplateView,
     TwelveWeekRetestCustomStatementIssueCreateView,
     TwelveWeekRetestCustomStatementIssueListFormView,
@@ -128,7 +127,7 @@ class NextEqualityBodyWcagAuditUpdateView(NextTwelveWeekWcagAuditUpdateView):
         )
 
 
-class EqualityBodyAddStatementPageUpdateView(TwelveWeekAddStatementPageUpdateView):
+class EqualityBodyAddStatementPageUpdateView(AddStatementLinkUpdateView):
     template_name: str = "audits/forms/equality_body_add_statement_link.html"
 
 

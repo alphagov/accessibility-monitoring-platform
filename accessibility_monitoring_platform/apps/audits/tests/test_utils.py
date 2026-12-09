@@ -694,17 +694,17 @@ def test_get_next_platform_page_twelve_week_audit_with_no_errors():
 
 
 @pytest.mark.django_db
-def test_get_next_platform_page_audit_with_no_pages():
+def test_get_next_platform_page_twelve_week_audit_with_no_pages():
     wcag_audit: WcagAudit = create_initial_wcag_audit()
     for wcag_page_initial in WcagPageInitial.objects.filter(wcag_audit=wcag_audit):
         wcag_page_initial.url = ""
         wcag_page_initial.save()
 
-    platform_page: PlatformPage = get_next_platform_page_wcag_page_initial(
+    platform_page: PlatformPage = get_next_platform_page_twelve_week(
         wcag_audit=wcag_audit
     )
 
-    assert platform_page.url_name == "audits:edit-audit-wcag-summary"
+    assert platform_page.url_name == "audits:edit-audit-retest-wcag-summary"
 
 
 @pytest.mark.django_db
@@ -771,6 +771,20 @@ def test_get_next_platform_page_equality_body_wcag_audit_with_pages():
     assert platform_page.url == reverse(
         "audits:edit-equality-body-retest-wcag-summary", kwargs=audit_pk
     )
+
+
+@pytest.mark.django_db
+def test_get_next_platform_page_equality_body_audit_with_no_pages():
+    wcag_audit: WcagAudit = create_initial_wcag_audit()
+    for wcag_page_initial in WcagPageInitial.objects.filter(wcag_audit=wcag_audit):
+        wcag_page_initial.url = ""
+        wcag_page_initial.save()
+
+    platform_page: PlatformPage = get_next_platform_page_equality_body(
+        wcag_audit=wcag_audit
+    )
+
+    assert platform_page.url_name == "audits:edit-equality-body-retest-wcag-summary"
 
 
 @pytest.mark.django_db

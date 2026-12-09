@@ -7,6 +7,7 @@ from django.urls import path
 from django.urls.resolvers import URLPattern
 
 from .views.base import (
+    StatementBackupUpdateView,
     StatementCheckCreateView,
     StatementCheckListView,
     StatementCheckUpdateView,
@@ -48,7 +49,6 @@ from .views.initial import (
     InitialCustomStatementCheckResultUpdateView,
     InitialDeleteStatementPageUpdateView,
     InitialDisproportionateBurdenUpdateView,
-    InitialStatementBackupUpdateView,
     InitialWcagAuditSummaryFirstUpdateView,
     StatementAuditSummaryFirstUpdateView,
     WcagAuditComplianceInitialUpdateView,
@@ -62,7 +62,6 @@ from .views.twelve_week import (
     NextTwelveWeekStatementAuditUpdateView,
     NextTwelveWeekWcagAuditUpdateView,
     RetestDisproportionateBurdenUpdateView,
-    RetestStatementBackupUpdateView,
     RetestStatementComplianceFormView,
     RetestStatementDisproportionateFormView,
     RetestStatementFeedbackFormView,
@@ -83,8 +82,8 @@ from .views.twelve_week import (
     WcagAuditTwelveWeekRetestMetadataUpdateView,
     WcagAuditTwelveWeekRetestPagesView,
     WcagPageRetestCheckResultsUpdateView,
+    create_twelve_week_retest,
     custom_statement_issue_delete_twelve_week,
-    start_retest,
 )
 
 app_name: str = "audits"
@@ -136,7 +135,7 @@ urlpatterns: list[URLPattern] = [
     ),
     path(
         "<int:pk>/initial-statement-backup/",
-        login_required(InitialStatementBackupUpdateView.as_view()),
+        login_required(StatementBackupUpdateView.as_view()),
         name="initial-statement-backup",
     ),
     path(
@@ -218,7 +217,7 @@ urlpatterns: list[URLPattern] = [
     ),
     path(
         "<int:pk>/audit-retest-start/",
-        login_required(start_retest),
+        login_required(create_twelve_week_retest),
         name="audit-retest-start",
     ),
     path(
@@ -263,7 +262,7 @@ urlpatterns: list[URLPattern] = [
     ),
     path(
         "<int:pk>/edit-audit-retest-statement-backup/",
-        login_required(RetestStatementBackupUpdateView.as_view()),
+        login_required(StatementBackupUpdateView.as_view()),
         name="edit-audit-retest-statement-backup",
     ),
     path(
@@ -395,7 +394,7 @@ urlpatterns: list[URLPattern] = [
     ),
     path(
         "<int:pk>/edit-equality-body-retest-statement-backup/",
-        login_required(RetestStatementBackupUpdateView.as_view()),
+        login_required(StatementBackupUpdateView.as_view()),
         name="edit-equality-body-retest-statement-backup",
     ),
     path(
