@@ -11,13 +11,13 @@
                 <ul class="govuk-list govuk-list--bullet amp-margin-bottom-20">
                     {% include 'audits/helpers/statement_page_url_and_added.html' %}
                     <li>
-                    {% if add_statement_link_type == 'initial' %}
+                    {% if testing_type == 'initial' %}
                         <a href="{% url 'audits:initial-remove-statement-page' statement_page.id %}" class="govuk-link govuk-link--no-visited-state">
                             Remove</a>
-                    {% elif add_statement_link_type == 'twelve-week' %}
+                    {% elif testing_type == 'twelve-week' %}
                         <a href="{% url 'audits:edit-audit-retest-remove-statement-page' statement_page.id %}" class="govuk-link govuk-link--no-visited-state">
                             Remove</a>
-                    {% elif add_statement_link_type == 'equality-body' %}
+                    {% elif testing_type == 'equality-body' %}
                         <a href="{% url 'audits:edit-equality-body-retest-remove-statement-page' statement_page.id %}" class="govuk-link govuk-link--no-visited-state">
                             Remove</a>
                     {% endif %}

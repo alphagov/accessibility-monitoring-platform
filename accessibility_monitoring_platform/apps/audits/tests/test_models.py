@@ -2163,7 +2163,7 @@ def test_wcag_check_result_initial_string():
 
 
 @pytest.mark.django_db
-def test_wcag_check_result_initial_last_twelve_week_wcag_check_result_retest():
+def test_wcag_check_result_initial_last_wcag_check_result_retest():
     simplified_case: SimplifiedCase = (
         create_simplified_case_with_initial_and_12_week_audits()
     )
@@ -2176,16 +2176,18 @@ def test_wcag_check_result_initial_last_twelve_week_wcag_check_result_retest():
             wcag_page_initial=wcag_page_initial
         ).first()
     )
-    wcag_check_result_retest: WcagCheckResultRetest = WcagCheckResultRetest.objects.get(
-        wcag_check_result_initial=wcag_check_result_initial
-    )
     create_retest_wcag_audit(
         initial_wcag_audit=initial_wcag_audit,
         audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
     )
+    wcag_check_result_retest: WcagCheckResultRetest = (
+        WcagCheckResultRetest.objects.filter(
+            wcag_check_result_initial=wcag_check_result_initial
+        ).last()
+    )
 
     assert (
-        wcag_check_result_initial.last_twelve_week_wcag_check_result_retest
+        wcag_check_result_initial.last_wcag_check_result_retest
         == wcag_check_result_retest
     )
 

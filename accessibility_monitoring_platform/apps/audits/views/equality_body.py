@@ -13,6 +13,7 @@ from ...simplified.utils import (
     record_simplified_model_update_event,
 )
 from ..forms import (
+    EqualityBodyDisproportionateBurdenUpdateForm,
     StatementCheckResultRetestFormset,
     WcagAuditRetestMetadataUpdateForm,
     WcagAuditRetestPagesUpdateForm,
@@ -33,6 +34,7 @@ from .base import AddStatementLinkUpdateView, DeleteStatementPageUpdateView
 from .twelve_week import (
     NextTwelveWeekStatementAuditUpdateView,
     NextTwelveWeekWcagAuditUpdateView,
+    TwelveWeekDisproportionateBurdenUpdateView,
     TwelveWeekRetestCustomStatementIssueConfirmDeleteTemplateView,
     TwelveWeekRetestCustomStatementIssueCreateView,
     TwelveWeekRetestCustomStatementIssueListFormView,
@@ -162,7 +164,6 @@ class EqualityBodyStatementAuditOverviewUpdateView(
         )
 
     def get_context_data(self, **kwargs: dict[str, Any]) -> dict[str, Any]:
-        """Get context data for template rendering"""
         context: dict[str, Any] = super().get_context_data(**kwargs)
         statement_check_results_formset: StatementCheckResultRetestFormset = context[
             "statement_check_results_formset"
@@ -187,10 +188,6 @@ class EqualityBodyStatementAuditOverviewUpdateView(
 class EqualityBodyRetestCustomStatementIssueFormView(
     TwelveWeekRetestCustomStatementIssueListFormView
 ):
-    """
-    View to add/update custom statement issues check results at 12-weeks
-    """
-
     template_name: str = (
         "audits/statement_checks/custom_statement_issue_equality_body_list.html"
     )
@@ -264,6 +261,15 @@ def custom_statement_issue_delete_equality_body(
             "audits:edit-equality-body-retest-statement-custom",
             kwargs={"pk": custom_issue.statement_audit.id},
         )
+    )
+
+
+class EqualityBodyDisproportionateBurdenUpdateView(
+    TwelveWeekDisproportionateBurdenUpdateView
+):
+
+    form_class: type[EqualityBodyDisproportionateBurdenUpdateForm] = (
+        EqualityBodyDisproportionateBurdenUpdateForm
     )
 
 

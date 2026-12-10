@@ -20,6 +20,7 @@ from .views.base import (
 from .views.equality_body import (
     EqualityBodyAddStatementPageUpdateView,
     EqualityBodyDeleteStatementPageUpdateView,
+    EqualityBodyDisproportionateBurdenUpdateView,
     EqualityBodyRetestCustomStatementIssueConfirmDeleteTemplateView,
     EqualityBodyRetestCustomStatementIssueCreateView,
     EqualityBodyRetestCustomStatementIssueFormView,
@@ -61,7 +62,6 @@ from .views.initial import (
 from .views.twelve_week import (
     NextTwelveWeekStatementAuditUpdateView,
     NextTwelveWeekWcagAuditUpdateView,
-    RetestDisproportionateBurdenUpdateView,
     RetestStatementComplianceFormView,
     RetestStatementDisproportionateFormView,
     RetestStatementFeedbackFormView,
@@ -72,6 +72,7 @@ from .views.twelve_week import (
     RetestWcagAuditSummaryFirstUpdateView,
     TwelveWeekAddStatementPageUpdateView,
     TwelveWeekDeleteStatementPageUpdateView,
+    TwelveWeekDisproportionateBurdenUpdateView,
     TwelveWeekRetestCustomStatementIssueConfirmDeleteTemplateView,
     TwelveWeekRetestCustomStatementIssueCreateView,
     TwelveWeekRetestCustomStatementIssueListFormView,
@@ -329,7 +330,7 @@ urlpatterns: list[URLPattern] = [
     ),
     path(
         "<int:pk>/edit-twelve-week-disproportionate-burden/",
-        login_required(RetestDisproportionateBurdenUpdateView.as_view()),
+        login_required(TwelveWeekDisproportionateBurdenUpdateView.as_view()),
         name="edit-twelve-week-disproportionate-burden",
     ),
     path(
@@ -461,7 +462,7 @@ urlpatterns: list[URLPattern] = [
     ),
     path(
         "<int:pk>/edit-equality-body-disproportionate-burden/",
-        login_required(RetestDisproportionateBurdenUpdateView.as_view()),
+        login_required(EqualityBodyDisproportionateBurdenUpdateView.as_view()),
         name="edit-equality-body-disproportionate-burden",
     ),
     path(

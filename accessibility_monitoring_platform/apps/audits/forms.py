@@ -836,6 +836,27 @@ class AuditTwelveWeekDisproportionateBurdenUpdateForm(VersionForm):
         ]
 
 
+class EqualityBodyDisproportionateBurdenUpdateForm(VersionForm):
+
+    disproportionate_burden_claim = AMPChoiceRadioField(
+        label="Latest disproportionate burden claim",
+        choices=StatementAudit.DisproportionateBurden.choices,
+    )
+    disproportionate_burden_notes = AMPTextField(
+        label="Latest disproportionate burden claim details"
+    )
+    disproportionate_burden_complete_date = AMPDatePageCompleteField()
+
+    class Meta:
+        model = StatementAudit
+        fields: list[str] = [
+            "version",
+            "disproportionate_burden_claim",
+            "disproportionate_burden_notes",
+            "disproportionate_burden_complete_date",
+        ]
+
+
 class WcagDefinitionSearchForm(forms.Form):
     """
     Form for searching for WCAG definitions

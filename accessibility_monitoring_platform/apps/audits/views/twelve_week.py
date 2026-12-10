@@ -465,10 +465,6 @@ class RetestStatementWebsiteFormView(StatementCheckResultRetestFormsetView):
 
 
 class RetestStatementComplianceFormView(StatementCheckResultRetestFormsetView):
-    """
-    View to update statement compliance check results retest
-    """
-
     form_class: type[StatementAuditStatementComplianceUpdateForm] = (
         StatementAuditStatementComplianceUpdateForm
     )
@@ -476,10 +472,6 @@ class RetestStatementComplianceFormView(StatementCheckResultRetestFormsetView):
 
 
 class RetestStatementNonAccessibleFormView(StatementCheckResultRetestFormsetView):
-    """
-    View to update statement non-accessible check results retest
-    """
-
     form_class: type[StatementAuditStatementNonAccessibleUpdateForm] = (
         StatementAuditStatementNonAccessibleUpdateForm
     )
@@ -487,10 +479,6 @@ class RetestStatementNonAccessibleFormView(StatementCheckResultRetestFormsetView
 
 
 class RetestStatementPreparationFormView(StatementCheckResultRetestFormsetView):
-    """
-    View to update statement preparation check results retest
-    """
-
     form_class: type[StatementAuditStatementPreparationUpdateForm] = (
         StatementAuditStatementPreparationUpdateForm
     )
@@ -498,10 +486,6 @@ class RetestStatementPreparationFormView(StatementCheckResultRetestFormsetView):
 
 
 class RetestStatementFeedbackFormView(StatementCheckResultRetestFormsetView):
-    """
-    View to update statement feedback check results retest
-    """
-
     form_class: type[StatementAuditStatementFeedbackUpdateForm] = (
         StatementAuditStatementFeedbackUpdateForm
     )
@@ -509,10 +493,6 @@ class RetestStatementFeedbackFormView(StatementCheckResultRetestFormsetView):
 
 
 class RetestStatementDisproportionateFormView(StatementCheckResultRetestFormsetView):
-    """
-    View to update statement disproportionate burden check results retest
-    """
-
     form_class: type[StatementAuditStatementDisproportionateUpdateForm] = (
         StatementAuditStatementDisproportionateUpdateForm
     )
@@ -520,10 +500,6 @@ class RetestStatementDisproportionateFormView(StatementCheckResultRetestFormsetV
 
 
 class TwelveWeekRetestCustomStatementIssueListFormView(StatementAuditUpdateView):
-    """
-    View to add/update custom statement issues check results at 12-weeks
-    """
-
     form_class: type[StatementAuditStatementCustomUpdateForm] = (
         StatementAuditStatementCustomUpdateForm
     )
@@ -533,10 +509,6 @@ class TwelveWeekRetestCustomStatementIssueListFormView(StatementAuditUpdateView)
 
 
 class TwelveWeekRetestCustomStatementIssueUpdateView(UpdateView):
-    """
-    View to update an initial custom issue
-    """
-
     model: type[CustomStatementCheckResult] = CustomStatementCheckResult
     context_object_name: str = "custom_issue"
     form_class: type[CustomStatementCheckResultRetestUpdateForm] = (
@@ -650,12 +622,12 @@ def custom_statement_issue_delete_twelve_week(
     )
 
 
-class RetestDisproportionateBurdenUpdateView(StatementAuditUpdateView):
+class TwelveWeekDisproportionateBurdenUpdateView(StatementAuditUpdateView):
 
     form_class: type[AuditTwelveWeekDisproportionateBurdenUpdateForm] = (
         AuditTwelveWeekDisproportionateBurdenUpdateForm
     )
-    template_name: str = "audits/forms/twelve_week_disproportionate_burden.html"
+    template_name: str = "audits/forms/retest_disproportionate_burden.html"
 
 
 class TwelveWeekStatementSummaryFirstUpdateView(
