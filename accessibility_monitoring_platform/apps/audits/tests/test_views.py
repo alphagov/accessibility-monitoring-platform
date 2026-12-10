@@ -2770,6 +2770,26 @@ def test_start_retest_redirects(admin_client):
     )
 
 
+def test_start_retest_creates_twelve_week_retest(admin_client):
+    """Test that starting a retest creates a 12-week retest"""
+    wcag_audit: WcagAudit = create_initial_wcag_audit()
+    create_initial_statement_audit(simplified_case=wcag_audit.simplified_case)
+    audit_overview: AuditOverview = wcag_audit.simplified_case.audit_overview
+
+    assert audit_overview.last_twelve_week_wcag_audit is None
+
+    response: HttpResponse = admin_client.post(
+        reverse("audits:audit-retest-start", kwargs={"pk": audit_overview.id}),
+    )
+
+    assert response.status_code == 302
+    assert audit_overview.last_twelve_week_wcag_audit is not None
+    assert (
+        audit_overview.last_twelve_week_wcag_audit.audit_round_type
+        == WcagAudit.AuditRoundType.TWELVE_WEEK
+    )
+
+
 def test_start_retest_creates_case_event(admin_client):
     """Test that starting a retest creates case event"""
     wcag_audit: WcagAudit = create_initial_wcag_audit()

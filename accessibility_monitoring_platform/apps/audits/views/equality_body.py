@@ -169,7 +169,7 @@ class EqualityBodyStatementAuditOverviewUpdateView(
             "statement_check_results_formset"
         ]
         for form in statement_check_results_formset.forms:
-            form.fields["public_comment"].label = "12-week email comment"
+            form.fields["public_comment"].label = "Latest email comment"
 
         statement_audit: StatementAudit = self.object
         context["next_platform_pages"] = [

@@ -90,6 +90,32 @@ def test_audit_overview_wcag_audits():
 
 
 @pytest.mark.django_db
+def test_audit_overview_retest_wcag_audits():
+    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
+    audit_overview: AuditOverview = AuditOverview.objects.create(
+        simplified_case=simplified_case
+    )
+
+    assert audit_overview.retest_wcag_audits.count() == 0
+
+    wcag_audit: WcagAudit = WcagAudit.objects.create(
+        simplified_case=simplified_case,
+        audit_round_type=WcagAudit.AuditRoundType.TWELVE_WEEK,
+    )
+    WcagAudit.objects.create(
+        simplified_case=simplified_case,
+        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
+    )
+
+    assert audit_overview.retest_wcag_audits.count() == 2
+
+    wcag_audit.is_deleted = True
+    wcag_audit.save()
+
+    assert audit_overview.retest_wcag_audits.count() == 1
+
+
+@pytest.mark.django_db
 def test_audit_overview_initial_wcag_audit():
     simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
     audit_overview: AuditOverview = AuditOverview.objects.create(
@@ -119,6 +145,30 @@ def test_audit_overview_twelve_week_wcag_audits():
 
     assert audit_overview.twelve_week_wcag_audits.count() == 1
     assert audit_overview.twelve_week_wcag_audits.first() == wcag_audit
+
+
+@pytest.mark.django_db
+def test_audit_overview_last_retest_wcag_audit():
+    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
+    audit_overview: AuditOverview = AuditOverview.objects.create(
+        simplified_case=simplified_case
+    )
+
+    assert audit_overview.last_twelve_week_wcag_audit is None
+
+    twelve_week_wcag_audit: WcagAudit = WcagAudit.objects.create(
+        simplified_case=simplified_case,
+        audit_round_type=WcagAudit.AuditRoundType.TWELVE_WEEK,
+    )
+
+    assert audit_overview.last_retest_wcag_audit == twelve_week_wcag_audit
+
+    equality_body_wcag_audit: WcagAudit = WcagAudit.objects.create(
+        simplified_case=simplified_case,
+        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
+    )
+
+    assert audit_overview.last_retest_wcag_audit == equality_body_wcag_audit
 
 
 @pytest.mark.django_db
