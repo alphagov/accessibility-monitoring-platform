@@ -413,6 +413,36 @@ def test_initial_wcag_audit_edit_redirects_based_on_button_pressed(
     assert response.url == expected_path
 
 
+def test_initial_wcag_audit_website_decision_redirects_to_statement_pages(admin_client):
+    """
+    Test that a successful initial WCAG audit update on the website decision
+    page redirects to statement links page on save and continue button pressed
+    """
+    initial_wcag_audit: WcagAudit = create_initial_wcag_audit()
+    create_initial_statement_audit(simplified_case=initial_wcag_audit.simplified_case)
+
+    response: HttpResponse = admin_client.post(
+        reverse("audits:edit-website-decision", kwargs={"pk": initial_wcag_audit.id}),
+        {
+            "version": initial_wcag_audit.version,
+            "save_continue": "Button value",
+            "form-TOTAL_FORMS": "0",
+            "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0",
+            "form-MAX_NUM_FORMS": "1000",
+        },
+    )
+
+    assert response.status_code == 302
+
+    audit_overview: AuditOverview = initial_wcag_audit.simplified_case.audit_overview
+    expected_path: str = reverse(
+        "audits:edit-statement-pages",
+        kwargs={"pk": audit_overview.initial_statement_audit.id},
+    )
+    assert response.url == expected_path
+
+
 @pytest.mark.parametrize(
     "path_name, button_name, expected_redirect_path_name",
     [
@@ -851,6 +881,45 @@ def test_audit_statement_decision_page_redirect_when_report_exists(admin_client)
             "save_continue",
             "audits:edit-statement-overview",
         ),
+    ],
+)
+def test_initial_audit_statement_pages_edit_redirects_based_on_button_pressed(
+    path_name,
+    button_name,
+    expected_redirect_path_name,
+    admin_client,
+):
+    simplified_case: SimplifiedCase = (
+        create_simplified_case_with_initial_and_12_week_audits()
+    )
+    initial_week_statement_audit: StatementAudit = (
+        simplified_case.audit_overview.initial_statement_audit
+    )
+    initial_statement_audit_pk: dict[str, int] = {"pk": initial_week_statement_audit.id}
+
+    response: HttpResponse = admin_client.post(
+        reverse(path_name, kwargs=initial_statement_audit_pk),
+        {
+            "version": initial_week_statement_audit.version,
+            button_name: "Button value",
+            "form-TOTAL_FORMS": "0",
+            "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0",
+            "form-MAX_NUM_FORMS": "1000",
+        },
+    )
+
+    assert response.status_code == 302
+
+    expected_path: str = reverse(
+        expected_redirect_path_name, kwargs=initial_statement_audit_pk
+    )
+    assert response.url == expected_path
+
+
+@pytest.mark.parametrize(
+    "path_name, button_name, expected_redirect_path_name",
+    [
         (
             "audits:edit-audit-retest-statement-pages",
             "save",
@@ -873,25 +942,18 @@ def test_audit_statement_decision_page_redirect_when_report_exists(admin_client)
         ),
     ],
 )
-def test_audit_statement_pages_edit_redirects_based_on_button_pressed(
+def test_twelve_week_audit_statement_pages_edit_redirects_based_on_button_pressed(
     path_name,
     button_name,
     expected_redirect_path_name,
     admin_client,
 ):
-    """
-    Test that a successful audit statement pages update redirects based
-    on the button pressed (with statement checks)
-    """
     simplified_case: SimplifiedCase = (
         create_simplified_case_with_initial_and_12_week_audits()
     )
     twelve_week_statement_audit: StatementAudit = (
         simplified_case.audit_overview.last_twelve_week_statement_audit
     )
-    twelve_week_statement_audit_pk: dict[str, int] = {
-        "pk": twelve_week_statement_audit.id
-    }
     twelve_week_statement_audit_pk: dict[str, int] = {
         "pk": twelve_week_statement_audit.id
     }

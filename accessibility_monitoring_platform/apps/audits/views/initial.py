@@ -380,6 +380,14 @@ class WcagAuditComplianceInitialUpdateView(WcagAuditUpdateView):
     form_class: type[WcagAuditComplianceUpdateForm] = WcagAuditComplianceUpdateForm
     template_name: str = "common/case_form.html"
 
+    def get_next_platform_page(self) -> PlatformPage:
+        statement_audit: StatementAudit = (
+            self.object.simplified_case.audit_overview.initial_statement_audit
+        )
+        return get_platform_page_by_url_name(
+            url_name="audits:edit-statement-pages", instance=statement_audit
+        )
+
 
 class InitialAddStatementPageUpdateView(AddStatementLinkUpdateView):
     """View to add statement link in initial test"""

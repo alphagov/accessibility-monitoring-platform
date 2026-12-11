@@ -464,6 +464,9 @@ def test_initial_wcag_audit_platform_page():
     initial_wcag_audit: WcagAudit = WcagAudit.objects.create(
         simplified_case=simplified_case
     )
+    AuditOverview.objects.create(
+        simplified_case=simplified_case,
+    )
     WcagAudit.objects.create(
         simplified_case=simplified_case,
         audit_round_type=WcagAudit.AuditRoundType.TWELVE_WEEK,

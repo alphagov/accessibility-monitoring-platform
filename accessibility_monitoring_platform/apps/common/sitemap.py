@@ -435,58 +435,37 @@ class WcagAuditPlatformPage(PlatformPage):
 
 
 class WcagAuditInitialPlatformPage(WcagAuditPlatformPage):
-    def set_instance(self, instance: models.Model | None):
-        if isinstance(instance, SimplifiedCase):
-            self.instance = instance.wcagaudit_set.filter(
-                audit_round_type=WcagAudit.AuditRoundType.INITIAL
-            ).first()
-        else:
-            super().set_instance(instance=instance)
+    audit_overview_instance_attr = "initial_wcag_audit"
 
-    def populate_from_case(self, case: AnyCaseType):
-        if hasattr(case, "wcagaudit_set"):
-            wcag_audit: WcagAudit | None = case.wcagaudit_set.filter(
-                audit_round_type=WcagAudit.AuditRoundType.INITIAL
-            ).first()
-            if wcag_audit is not None:
-                self.set_instance(instance=wcag_audit)
-        super().populate_from_case(case=case)
-
-
-class WcagAuditTwelveWeekPlatformPage(WcagAuditPlatformPage):
     def set_instance(self, instance: models.Model | None):
         if (
             isinstance(instance, SimplifiedCase)
             and hasattr(instance, "audit_overview")
             and instance.audit_overview is not None
         ):
-            self.instance = instance.audit_overview.last_twelve_week_wcag_audit
-        else:
-            super().set_instance(instance=instance)
-
-    def populate_from_case(self, case: AnyCaseType):
-        if hasattr(case, "audit_overview") and case.audit_overview is not None:
-            self.set_instance(instance=case.audit_overview.last_twelve_week_wcag_audit)
-        super().populate_from_case(case=case)
-
-
-class WcagAuditEqualityBodyPlatformPage(WcagAuditPlatformPage):
-    def set_instance(self, instance: models.Model | None):
-        if (
-            isinstance(instance, SimplifiedCase)
-            and hasattr(instance, "audit_overview")
-            and instance.audit_overview is not None
-        ):
-            self.instance = instance.audit_overview.last_equality_body_wcag_audit
+            self.instance = getattr(
+                instance.audit_overview, self.audit_overview_instance_attr
+            )
         else:
             super().set_instance(instance=instance)
 
     def populate_from_case(self, case: AnyCaseType):
         if hasattr(case, "audit_overview") and case.audit_overview is not None:
             self.set_instance(
-                instance=case.audit_overview.last_equality_body_wcag_audit
+                instance=getattr(
+                    case.audit_overview,
+                    self.audit_overview_instance_attr,
+                )
             )
         super().populate_from_case(case=case)
+
+
+class WcagAuditTwelveWeekPlatformPage(WcagAuditInitialPlatformPage):
+    audit_overview_instance_attr = "last_twelve_week_wcag_audit"
+
+
+class WcagAuditEqualityBodyPlatformPage(WcagAuditInitialPlatformPage):
+    audit_overview_instance_attr = "last_equality_body_wcag_audit"
 
 
 class StatementAuditPlatformPage(PlatformPage):
@@ -501,77 +480,37 @@ class StatementAuditPlatformPage(PlatformPage):
             return self.instance.simplified_case
 
 
-class StatementAuditTwelveWeekPlatformPage(StatementAuditPlatformPage):
+class StatementAuditInitialPlatformPage(StatementAuditPlatformPage):
+    audit_round_type = StatementAudit.AuditRoundType.INITIAL
+    audit_overview_instance_attr = "initial_statement_audit"
+
     def set_instance(self, instance: models.Model | None):
-        if (
-            isinstance(instance, SimplifiedCase)
-            and hasattr(instance, "audit_overview")
-            and instance.audit_overview is not None
-        ):
-            self.instance = instance.audit_overview.last_twelve_week_statement_audit
+        if isinstance(instance, SimplifiedCase) and instance.audit_overview is not None:
+            self.instance = getattr(
+                instance.audit_overview, self.audit_overview_instance_attr
+            )
         else:
             super().set_instance(instance=instance)
 
     def populate_from_case(self, case: AnyCaseType):
         if hasattr(case, "audit_overview") and case.audit_overview is not None:
             self.set_instance(
-                instance=case.audit_overview.last_twelve_week_statement_audit
+                instance=getattr(
+                    case.audit_overview,
+                    self.audit_overview_instance_attr,
+                )
             )
         super().populate_from_case(case=case)
 
 
-class StatementAuditEqualityBodyPlatformPage(StatementAuditPlatformPage):
-    def set_instance(self, instance: models.Model | None):
-        if (
-            isinstance(instance, SimplifiedCase)
-            and hasattr(instance, "audit_overview")
-            and instance.audit_overview is not None
-        ):
-            self.instance = instance.audit_overview.last_equality_body_statement_audit
-        else:
-            super().set_instance(instance=instance)
-
-    def populate_from_case(self, case: AnyCaseType):
-        if hasattr(case, "audit_overview") and case.audit_overview is not None:
-            self.set_instance(
-                instance=case.audit_overview.last_equality_body_statement_audit
-            )
-        super().populate_from_case(case=case)
+class StatementAuditTwelveWeekPlatformPage(StatementAuditInitialPlatformPage):
+    audit_round_type = StatementAudit.AuditRoundType.TWELVE_WEEK
+    audit_overview_instance_attr = "last_twelve_week_statement_audit"
 
 
-class InitialStatementAuditPlatformPage(StatementAuditPlatformPage):
-    audit_round_type: StatementAudit.AuditRoundType = (
-        StatementAudit.AuditRoundType.INITIAL
-    )
-
-    def set_instance(self, instance: models.Model | None):
-        if isinstance(instance, SimplifiedCase):
-            self.instance = instance.audit_overview.last_statement_audit
-        elif isinstance(instance, WcagAudit):
-            self.instance = instance.simplified_case.audit_overview.last_statement_audit
-        else:
-            super().set_instance(instance=instance)
-
-    def populate_from_case(self, case: AnyCaseType):
-        if hasattr(case, "statementaudit_set"):
-            statement_audit: StatementAudit | None = case.statementaudit_set.filter(
-                audit_round_type=self.audit_round_type
-            ).last()
-            if statement_audit is not None:
-                self.set_instance(instance=statement_audit)
-        super().populate_from_case(case=case)
-
-
-class TwelveWeekStatementAuditPlatformPage(InitialStatementAuditPlatformPage):
-    audit_round_type: StatementAudit.AuditRoundType = (
-        StatementAudit.AuditRoundType.TWELVE_WEEK
-    )
-
-
-class EqualityBodyStatementAuditPlatformPage(InitialStatementAuditPlatformPage):
-    audit_round_type: StatementAudit.AuditRoundType = (
-        StatementAudit.AuditRoundType.EQUALITY_BODY
-    )
+class StatementAuditEqualityBodyPlatformPage(StatementAuditInitialPlatformPage):
+    audit_round_type = StatementAudit.AuditRoundType.EQUALITY_BODY
+    audit_overview_instance_attr = "last_equality_body_statement_audit"
 
 
 class WcagAuditInitialPagesPlatformPage(WcagAuditInitialPlatformPage):
@@ -589,7 +528,7 @@ class WcagAuditInitialPagesPlatformPage(WcagAuditInitialPlatformPage):
                     self.subpages = bound_subpages
 
 
-class InitialStatementAuditCustomIssuesPlatformPage(InitialStatementAuditPlatformPage):
+class InitialStatementAuditCustomIssuesPlatformPage(StatementAuditInitialPlatformPage):
     def populate_from_case(self, case: AnyCaseType):
         if hasattr(case, "statementaudit_set"):
             statement_audit: StatementAudit | None = case.statementaudit_set.filter(
@@ -615,7 +554,7 @@ class InitialStatementAuditCustomIssuesPlatformPage(InitialStatementAuditPlatfor
 
 
 class TwelveWeekStatementAuditCustomIssuesPlatformPage(
-    TwelveWeekStatementAuditPlatformPage
+    StatementAuditTwelveWeekPlatformPage
 ):
     def populate_from_case(self, case: AnyCaseType):
         if hasattr(case, "statementaudit_set"):
@@ -651,16 +590,12 @@ class EqualityBodyStatementAuditCustomIssuesPlatformPage(
     )
 
 
-class InitialAuditStatementLinksPlatformPage(InitialStatementAuditPlatformPage):
-    audit_round_type: StatementAudit.AuditRoundType = (
-        StatementAudit.AuditRoundType.INITIAL
-    )
-
+class InitialAuditStatementLinksPlatformPage(StatementAuditInitialPlatformPage):
     def populate_from_case(self, case: AnyCaseType):
-        if hasattr(case, "statementaudit_set"):
-            statement_audit: StatementAudit | None = case.statementaudit_set.filter(
-                audit_round_type=self.audit_round_type
-            ).last()
+        if hasattr(case, "audit_overview") and case.audit_overview is not None:
+            statement_audit: StatementAudit | None = getattr(
+                case.audit_overview, self.audit_overview_instance_attr
+            )
             if statement_audit is not None:
                 self.set_instance(instance=statement_audit)
                 if self.subpages is not None:
@@ -679,12 +614,14 @@ class InitialAuditStatementLinksPlatformPage(InitialStatementAuditPlatformPage):
                                 platform_page=self, instance=statement_page
                             )
                     self.subpages = bound_subpages
+        super().populate_from_case(case=case)
 
 
 class TwelveWeekAuditStatementLinksPlatformPage(InitialAuditStatementLinksPlatformPage):
     audit_round_type: StatementAudit.AuditRoundType = (
         StatementAudit.AuditRoundType.TWELVE_WEEK
     )
+    audit_overview_instance_attr = "last_twelve_week_statement_audit"
 
 
 class EqualityBodyAuditStatementLinksPlatformPage(
@@ -693,17 +630,7 @@ class EqualityBodyAuditStatementLinksPlatformPage(
     audit_round_type: StatementAudit.AuditRoundType = (
         StatementAudit.AuditRoundType.EQUALITY_BODY
     )
-
-    def set_instance(self, instance: models.Model | None):
-        if isinstance(instance, StatementAudit):
-            self.instance = instance
-        elif (
-            isinstance(instance, WcagAudit)
-            and instance.audit_round_type == WcagAudit.AuditRoundType.EQUALITY_BODY
-        ):
-            self.instance = instance.simplified_case.audit_overview.last_statement_audit
-        else:
-            super().set_instance(instance=instance)
+    audit_overview_instance_attr = "last_equality_body_statement_audit"
 
 
 class ReportPlatformPage(PlatformPage):
@@ -932,10 +859,30 @@ class BaseCasePlatformPageGroup(PlatformPageGroup):
 
 
 class SimplifiedCasePlatformPageGroup(BaseCasePlatformPageGroup):
+    audit_overview_instance_attr = None
+
     def __init__(self, type=PlatformPageGroup.Type.SIMPLIFIED_CASE_NAV, **kwargs):
         super().__init__(**kwargs)
         self.type: PlatformPageGroup.Type = type
         self.case: SimplifiedCase | None = None
+
+    def get_name(self) -> str:
+        if (
+            self.case is None
+            or not hasattr(self.case, "audit_overview")
+            or self.case.audit_overview is None
+            or self.audit_overview_instance_attr is None
+            or getattr(self.case.audit_overview, self.audit_overview_instance_attr)
+            is None
+        ):
+            if "case.audit_overview" in self.name:
+                logger.warning("Case not set for %s", self.name)
+            return self.name
+        return self.name.format(case=self.case)
+
+    def populate_from_case(self, case: SimplifiedCase | DetailedCase | MobileCase):
+        self.case = case
+        super().populate_from_case(case=case)
 
 
 class DetailedCasePlatformPageGroup(BaseCasePlatformPageGroup):
@@ -953,71 +900,19 @@ class MobileCasePlatformPageGroup(BaseCasePlatformPageGroup):
 
 
 class WcagAuditTwelveWeekPlatformPageGroup(SimplifiedCasePlatformPageGroup):
-
-    def get_name(self) -> str:
-        if (
-            self.case is None
-            or not hasattr(self.case, "audit_overview")
-            or self.case.audit_overview is None
-            or self.case.audit_overview.last_twelve_week_wcag_audit is None
-        ):
-            return self.name
-        return self.name.format(case=self.case)
-
-    def populate_from_case(self, case: SimplifiedCase | DetailedCase | MobileCase):
-        self.case = case
-        super().populate_from_case(case=case)
+    audit_overview_instance_attr = "last_twelve_week_wcag_audit"
 
 
 class WcagAuditEqualityBodyPlatformPageGroup(SimplifiedCasePlatformPageGroup):
-
-    def get_name(self) -> str:
-        if (
-            self.case is None
-            or not hasattr(self.case, "audit_overview")
-            or self.case.audit_overview is None
-            or self.case.audit_overview.last_equality_body_wcag_audit is None
-        ):
-            return self.name
-        return self.name.format(case=self.case)
-
-    def populate_from_case(self, case: SimplifiedCase | DetailedCase | MobileCase):
-        self.case = case
-        super().populate_from_case(case=case)
+    audit_overview_instance_attr = "last_equality_body_wcag_audit"
 
 
 class StatementAuditTwelveWeekPlatformPageGroup(SimplifiedCasePlatformPageGroup):
-
-    def get_name(self) -> str:
-        if (
-            self.case is None
-            or not hasattr(self.case, "audit_overview")
-            or self.case.audit_overview is None
-            or self.case.audit_overview.last_twelve_week_statement_audit is None
-        ):
-            return self.name
-        return self.name.format(case=self.case)
-
-    def populate_from_case(self, case: SimplifiedCase | DetailedCase | MobileCase):
-        self.case = case
-        super().populate_from_case(case=case)
+    audit_overview_instance_attr = "last_twelve_week_statement_audit"
 
 
 class StatementAuditEqualityBodyPlatformPageGroup(SimplifiedCasePlatformPageGroup):
-
-    def get_name(self) -> str:
-        if (
-            self.case is None
-            or not hasattr(self.case, "audit_overview")
-            or self.case.audit_overview is None
-            or self.case.audit_overview.last_equality_body_statement_audit is None
-        ):
-            return self.name
-        return self.name.format(case=self.case)
-
-    def populate_from_case(self, case: SimplifiedCase | DetailedCase | MobileCase):
-        self.case = case
-        super().populate_from_case(case=case)
+    audit_overview_instance_attr = "last_equality_body_statement_audit"
 
 
 MAP_TEST_TYPE_TO_CASE_NAV: dict[BaseCase.TestType, PlatformPageGroup.Type] = {
@@ -1139,19 +1034,19 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                     )
                 ],
             ),
-            InitialStatementAuditPlatformPage(
+            StatementAuditInitialPlatformPage(
                 name="Statement backups",
                 url_name="audits:initial-statement-backup",
                 complete_flag_name="backup_complete_date",
                 case_details_template_name="simplified/details/details_statement_backups.html",
                 next_page_url_name="audits:edit-statement-overview",
             ),
-            InitialStatementAuditPlatformPage(
+            StatementAuditInitialPlatformPage(
                 name="Statement overview",
                 url_name="audits:edit-statement-overview",
                 complete_flag_name="statement_overview_complete_date",
                 subpages=[
-                    InitialStatementAuditPlatformPage(
+                    StatementAuditInitialPlatformPage(
                         name="Statement information",
                         url_name="audits:edit-statement-website",
                         complete_flag_name="statement_website_complete_date",
@@ -1159,7 +1054,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                         case_details_template_name="simplified/details/details_initial_statement_checks_website.html",
                         next_page_url_name="audits:edit-statement-compliance",
                     ),
-                    InitialStatementAuditPlatformPage(
+                    StatementAuditInitialPlatformPage(
                         name="Compliance status",
                         url_name="audits:edit-statement-compliance",
                         complete_flag_name="statement_compliance_complete_date",
@@ -1167,7 +1062,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                         case_details_template_name="simplified/details/details_initial_statement_checks_compliance.html",
                         next_page_url_name="audits:edit-statement-non-accessible",
                     ),
-                    InitialStatementAuditPlatformPage(
+                    StatementAuditInitialPlatformPage(
                         name="Non-accessible content",
                         url_name="audits:edit-statement-non-accessible",
                         complete_flag_name="statement_non_accessible_complete_date",
@@ -1175,7 +1070,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                         case_details_template_name="simplified/details/details_initial_statement_checks_non_accessible.html",
                         next_page_url_name="audits:edit-statement-preparation",
                     ),
-                    InitialStatementAuditPlatformPage(
+                    StatementAuditInitialPlatformPage(
                         name="Statement preparation",
                         url_name="audits:edit-statement-preparation",
                         complete_flag_name="statement_preparation_complete_date",
@@ -1183,7 +1078,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                         case_details_template_name="simplified/details/details_initial_statement_checks_preparation.html",
                         next_page_url_name="audits:edit-statement-feedback",
                     ),
-                    InitialStatementAuditPlatformPage(
+                    StatementAuditInitialPlatformPage(
                         name="Feedback and enforcement procedure",
                         url_name="audits:edit-statement-feedback",
                         complete_flag_name="statement_feedback_complete_date",
@@ -1191,7 +1086,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                         case_details_template_name="simplified/details/details_initial_statement_checks_feedback.html",
                         next_page_url_name="audits:edit-statement-disproportionate",
                     ),
-                    InitialStatementAuditPlatformPage(
+                    StatementAuditInitialPlatformPage(
                         name="Disproportionate burden claim",
                         url_name="audits:edit-statement-disproportionate",
                         complete_flag_name="statement_disproportionate_complete_date",
@@ -1207,7 +1102,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                 url_name="audits:edit-statement-custom",
                 complete_flag_name="statement_custom_complete_date",
                 subpages=[
-                    InitialStatementAuditPlatformPage(
+                    StatementAuditInitialPlatformPage(
                         name="Add custom issue",
                         url_name="audits:edit-custom-issue-create",
                         url_kwarg_key="statement_audit_id",
@@ -1231,7 +1126,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                 case_details_template_name="simplified/details/details_initial_statement_checks_custom.html",
                 next_page_url_name="audits:edit-initial-disproportionate-burden",
             ),
-            InitialStatementAuditPlatformPage(
+            StatementAuditInitialPlatformPage(
                 name="Disproportionate burden",
                 url_name="audits:edit-initial-disproportionate-burden",
                 complete_flag_name="disproportionate_burden_complete_date",
@@ -1239,13 +1134,13 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                 case_details_template_name="cases/details/details.html",
                 next_page_url_name="audits:edit-audit-statement-summary",
             ),
-            InitialStatementAuditPlatformPage(
+            StatementAuditInitialPlatformPage(
                 name="Statement summary",
                 url_name="audits:edit-audit-statement-summary",
                 complete_flag_name="summary_complete_date",
                 next_page_url_name="audits:edit-statement-decision",
             ),
-            InitialStatementAuditPlatformPage(
+            StatementAuditInitialPlatformPage(
                 name="Statement compliance",
                 url_name="audits:edit-statement-decision",
                 complete_flag_name="compliance_complete_date",
