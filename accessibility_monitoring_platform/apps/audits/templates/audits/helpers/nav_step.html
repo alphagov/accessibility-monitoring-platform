@@ -1,21 +1,10 @@
 <li>
-    {% if edit_name == 'audits:edit-retest-page-checks' %}
-        {% if sitemap.current_platform_page.url_name == edit_name and key_id == sitemap.current_platform_page.instance.id %}
-            {{ page }}
-            {% if complete %}<span class="govuk-visually-hidden">complete</span>{% endif %}
-        {% else %}
-            <a href="{% url edit_name page.id %}" class="govuk-link govuk-link--no-visited-state" data-cy="nav-step">
-                {{ page }}{% if complete %}<span class="govuk-visually-hidden">complete</span>{% endif %}</a>
-        {% endif %}
-        {% if complete %}&check;{% endif %}
+    {% if sitemap.current_platform_page.url_name == edit_name %}
+        {{ name }}
+        {% if complete %}<span class="govuk-visually-hidden">complete</span>{% endif %}
     {% else %}
-        {% if sitemap.current_platform_page.url_name == edit_name %}
-            {{ name }}
-            {% if complete %}<span class="govuk-visually-hidden">complete</span>{% endif %}
-        {% else %}
-            <a href="{% url edit_name key_id %}" class="govuk-link govuk-link--no-visited-state"  data-cy="nav-step">
-                {{ name }}{% if complete %}<span class="govuk-visually-hidden">complete</span>{% endif %}</a>
-        {% endif %}
-        {% if complete %}&check;{% endif %}
+        <a href="{% url edit_name key_id %}" class="govuk-link govuk-link--no-visited-state"  data-cy="nav-step">
+            {{ name }}{% if complete %}<span class="govuk-visually-hidden">complete</span>{% endif %}</a>
     {% endif %}
+    {% if complete %}&check;{% endif %}
 </li>

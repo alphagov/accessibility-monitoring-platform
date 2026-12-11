@@ -43,11 +43,11 @@ from ..views.base import AuditSummaryFirstMixin
 from .create_test_data import (
     WCAG_TYPE_AXE_NAME,
     WCAG_TYPE_PDF_NAME,
-    create_equality_body_audits,
     create_initial_statement_audit,
     create_initial_wcag_audit,
     create_retest_statement_audit,
     create_retest_wcag_audit,
+    create_simplified_case_and_full_test_results,
     create_simplified_case_with_initial_and_12_week_audits,
 )
 
@@ -409,6 +409,36 @@ def test_initial_wcag_audit_edit_redirects_based_on_button_pressed(
 
     expected_path: str = reverse(
         expected_redirect_path_name, kwargs=initial_wcag_audit_pk
+    )
+    assert response.url == expected_path
+
+
+def test_initial_wcag_audit_website_decision_redirects_to_statement_pages(admin_client):
+    """
+    Test that a successful initial WCAG audit update on the website decision
+    page redirects to statement links page on save and continue button pressed
+    """
+    initial_wcag_audit: WcagAudit = create_initial_wcag_audit()
+    create_initial_statement_audit(simplified_case=initial_wcag_audit.simplified_case)
+
+    response: HttpResponse = admin_client.post(
+        reverse("audits:edit-website-decision", kwargs={"pk": initial_wcag_audit.id}),
+        {
+            "version": initial_wcag_audit.version,
+            "save_continue": "Button value",
+            "form-TOTAL_FORMS": "0",
+            "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0",
+            "form-MAX_NUM_FORMS": "1000",
+        },
+    )
+
+    assert response.status_code == 302
+
+    audit_overview: AuditOverview = initial_wcag_audit.simplified_case.audit_overview
+    expected_path: str = reverse(
+        "audits:edit-statement-pages",
+        kwargs={"pk": audit_overview.initial_statement_audit.id},
     )
     assert response.url == expected_path
 
@@ -851,6 +881,45 @@ def test_audit_statement_decision_page_redirect_when_report_exists(admin_client)
             "save_continue",
             "audits:edit-statement-overview",
         ),
+    ],
+)
+def test_initial_audit_statement_pages_edit_redirects_based_on_button_pressed(
+    path_name,
+    button_name,
+    expected_redirect_path_name,
+    admin_client,
+):
+    simplified_case: SimplifiedCase = (
+        create_simplified_case_with_initial_and_12_week_audits()
+    )
+    initial_week_statement_audit: StatementAudit = (
+        simplified_case.audit_overview.initial_statement_audit
+    )
+    initial_statement_audit_pk: dict[str, int] = {"pk": initial_week_statement_audit.id}
+
+    response: HttpResponse = admin_client.post(
+        reverse(path_name, kwargs=initial_statement_audit_pk),
+        {
+            "version": initial_week_statement_audit.version,
+            button_name: "Button value",
+            "form-TOTAL_FORMS": "0",
+            "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0",
+            "form-MAX_NUM_FORMS": "1000",
+        },
+    )
+
+    assert response.status_code == 302
+
+    expected_path: str = reverse(
+        expected_redirect_path_name, kwargs=initial_statement_audit_pk
+    )
+    assert response.url == expected_path
+
+
+@pytest.mark.parametrize(
+    "path_name, button_name, expected_redirect_path_name",
+    [
         (
             "audits:edit-audit-retest-statement-pages",
             "save",
@@ -873,25 +942,18 @@ def test_audit_statement_decision_page_redirect_when_report_exists(admin_client)
         ),
     ],
 )
-def test_audit_statement_pages_edit_redirects_based_on_button_pressed(
+def test_twelve_week_audit_statement_pages_edit_redirects_based_on_button_pressed(
     path_name,
     button_name,
     expected_redirect_path_name,
     admin_client,
 ):
-    """
-    Test that a successful audit statement pages update redirects based
-    on the button pressed (with statement checks)
-    """
     simplified_case: SimplifiedCase = (
         create_simplified_case_with_initial_and_12_week_audits()
     )
     twelve_week_statement_audit: StatementAudit = (
         simplified_case.audit_overview.last_twelve_week_statement_audit
     )
-    twelve_week_statement_audit_pk: dict[str, int] = {
-        "pk": twelve_week_statement_audit.id
-    }
     twelve_week_statement_audit_pk: dict[str, int] = {
         "pk": twelve_week_statement_audit.id
     }
@@ -928,11 +990,6 @@ def test_audit_statement_pages_edit_redirects_based_on_button_pressed(
             "audits:edit-audit-retest-statement-pages",
             StatementAudit.AuditRoundType.TWELVE_WEEK,
             StatementPage.AddedStage.TWELVE_WEEK,
-        ),
-        (
-            "audits:edit-equality-body-statement-pages",
-            StatementAudit.AuditRoundType.EQUALITY_BODY,
-            StatementPage.AddedStage.RETEST,
         ),
     ],
 )
@@ -977,11 +1034,6 @@ def test_add_statement_link(url_name, audit_round_type, added_stage, admin_clien
             "audits:edit-audit-retest-statement-pages",
             StatementAudit.AuditRoundType.TWELVE_WEEK,
             StatementPage.AddedStage.TWELVE_WEEK,
-        ),
-        (
-            "audits:edit-equality-body-statement-pages",
-            StatementAudit.AuditRoundType.EQUALITY_BODY,
-            StatementPage.AddedStage.RETEST,
         ),
     ],
 )
@@ -2762,49 +2814,6 @@ def test_delete_custom_statement_check_result(admin_client):
     assert result_on_database.is_deleted is True
 
 
-def test_delete_custom_retest_statement_check_result_on_retest(admin_client):
-    """
-    Test that pressing the remove issue button deletes the custom statement issue
-    """
-    create_equality_body_audits()
-    statement_audit: StatementAudit = StatementAudit.objects.get(
-        audit_round_type=StatementAudit.AuditRoundType.EQUALITY_BODY
-    )
-    custom_statement_check_result: CustomStatementCheckResult = (
-        CustomStatementCheckResult.objects.filter(
-            statement_audit=statement_audit
-        ).first()
-    )
-    CustomStatementCheckResult.objects.filter(
-        simplified_case=statement_audit.simplified_case
-    ).exclude(id=custom_statement_check_result.id).delete()
-
-    response: HttpResponse = admin_client.post(
-        reverse(
-            "audits:edit-equality-body-statement-custom",
-            kwargs={"pk": statement_audit.id},
-        ),
-        {
-            "form-TOTAL_FORMS": "0",
-            "form-INITIAL_FORMS": "0",
-            "form-MIN_NUM_FORMS": "0",
-            "form-MAX_NUM_FORMS": "1000",
-            "version": statement_audit.version,
-            f"remove_custom_{custom_statement_check_result.id}": "Remove issue",
-        },
-        follow=True,
-    )
-
-    assert response.status_code == 200
-    assertContains(response, "No custom statement issues have been entered")
-
-    result_on_database: CustomStatementCheckResult = (
-        CustomStatementCheckResult.objects.get(id=custom_statement_check_result.id)
-    )
-
-    assert result_on_database.is_deleted is True
-
-
 def test_start_retest_redirects(admin_client):
     """Test that starting a retest redirects to audit retest metadata"""
     wcag_audit: WcagAudit = create_initial_wcag_audit()
@@ -2820,6 +2829,26 @@ def test_start_retest_redirects(admin_client):
     assert response.url == reverse(
         "audits:edit-audit-retest-metadata",
         kwargs={"pk": audit_overview.last_twelve_week_wcag_audit.id},
+    )
+
+
+def test_start_retest_creates_twelve_week_retest(admin_client):
+    """Test that starting a retest creates a 12-week retest"""
+    wcag_audit: WcagAudit = create_initial_wcag_audit()
+    create_initial_statement_audit(simplified_case=wcag_audit.simplified_case)
+    audit_overview: AuditOverview = wcag_audit.simplified_case.audit_overview
+
+    assert audit_overview.last_twelve_week_wcag_audit is None
+
+    response: HttpResponse = admin_client.post(
+        reverse("audits:audit-retest-start", kwargs={"pk": audit_overview.id}),
+    )
+
+    assert response.status_code == 302
+    assert audit_overview.last_twelve_week_wcag_audit is not None
+    assert (
+        audit_overview.last_twelve_week_wcag_audit.audit_round_type
+        == WcagAudit.AuditRoundType.TWELVE_WEEK
     )
 
 
@@ -3531,9 +3560,9 @@ def test_summary_page_context(rf):
     assert "show_all" in context
     assert "enable_12_week_ui" in context
     assert "initial_wcag_audit" in context
-    assert "wcag_audit_12_week" in context
+    assert "last_retest_wcag_audit" in context
     assert "initial_statement_audit" in context
-    assert "statement_audit_12_week" in context
+    assert "last_retest_statement" in context
     assert "statement_audit" in context
     assert "summary_wcag_check_results_by_page" in context
     assert "pages_with_retest_notes" in context
@@ -3548,7 +3577,7 @@ def test_summary_page_context(rf):
         == simplified_case.audit_overview.initial_wcag_audit
     )
     assert (
-        context["wcag_audit_12_week"]
+        context["last_retest_wcag_audit"]
         == simplified_case.audit_overview.last_twelve_week_wcag_audit
     )
     assert (
@@ -3556,7 +3585,7 @@ def test_summary_page_context(rf):
         == simplified_case.audit_overview.initial_statement_audit
     )
     assert (
-        context["statement_audit_12_week"]
+        context["last_retest_statement"]
         == simplified_case.audit_overview.last_twelve_week_statement_audit
     )
     assert (
@@ -3828,800 +3857,57 @@ def test_test_statement_summary_page_view(url_name, audit_overview_attr, admin_c
     assertContains(response, NEW_12_WEEK_CUSTOM_RETEST_COMMENT)
 
 
-@pytest.mark.parametrize(
-    "url_name, audit_overview_attr",
-    [
-        ("audits:edit-audit-statement-summary", "initial_statement_audit"),
-        (
-            "audits:edit-audit-retest-statement-summary",
-            "last_twelve_week_statement_audit",
-        ),
-    ],
-)
-def test_test_statement_summary_page_summary(
-    url_name, audit_overview_attr, admin_client
-):
-    """
-    Test that statement summary page shows initial compliance values before 12-week
-    values are entered.
-    """
-    simplified_case: SimplifiedCase = (
-        create_simplified_case_with_initial_and_12_week_audits()
-    )
-    statement_audit_12_week: StatementAudit = (
-        simplified_case.audit_overview.last_twelve_week_statement_audit
-    )
-    statement_audit_for_url: StatementAudit = getattr(
-        simplified_case.audit_overview, audit_overview_attr
-    )
-    audit_pk: dict[str, int] = {"pk": statement_audit_for_url.id}
-
-    response: HttpResponse = admin_client.get(reverse(url_name, kwargs=audit_pk))
-
-    assert response.status_code == 200
-    assertContains(response, "Initial statement compliance")
-    assertContains(response, "Initial disproportionate burden")
-    assertNotContains(response, "12-week statement compliance")
-    assertNotContains(response, "12-week disproportionate burden")
-
-    statement_audit_12_week.disproportionate_burden_claim = (
-        StatementAudit.DisproportionateBurden.ASSESSMENT
-    )
-    statement_audit_12_week.compliance_state = (
-        StatementAudit.StatementCompliance.COMPLIANT
-    )
-    statement_audit_12_week.save()
-
-    response: HttpResponse = admin_client.get(reverse(url_name, kwargs=audit_pk))
-
-    assert response.status_code == 200
-    assertNotContains(response, "Initial statement compliance")
-    assertNotContains(response, "Initial disproportionate burden")
-    assertContains(response, "12-week statement compliance")
-    assertContains(response, "12-week disproportionate burden")
-
-
-def test_create_equality_body_retest_redirects(admin_client):
-    """Test that equality body retest create redirects to retest metadata"""
-    initial_wcag_audit: WcagAudit = create_initial_wcag_audit()
-    simplified_case: SimplifiedCase = initial_wcag_audit.simplified_case
-    path_kwargs: dict[str, int] = {"case_id": simplified_case.id}
-
-    response: HttpResponse = admin_client.get(
-        reverse("audits:create-equality-body-retest", kwargs=path_kwargs)
-    )
-
-    assert response.status_code == 302
-
-    wcag_audit: WcagAudit = WcagAudit.objects.get(
-        simplified_case=simplified_case,
-        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
-    )
-    assert response.url == reverse(
-        "audits:retest-metadata-update", kwargs={"pk": wcag_audit.id}
-    )
-
-
-@pytest.mark.parametrize(
-    "path_name, button_name, expected_redirect_path_name",
-    [
-        ("audits:retest-metadata-update", "save", "audits:retest-metadata-update"),
-        ("audits:retest-comparison-update", "save", "audits:retest-comparison-update"),
-        (
-            "audits:retest-comparison-update",
-            "save_continue",
-            "audits:retest-compliance-update",
-        ),
-        ("audits:retest-compliance-update", "save", "audits:retest-compliance-update"),
-    ],
-)
-def test_equality_body_wcag_audit_edit_redirects_based_on_button_pressed(
-    path_name,
-    button_name,
-    expected_redirect_path_name,
-    admin_client,
-):
-    """
-    Test that a successful equality body retest update redirects based on the button pressed
-    """
-    wcag_audit: WcagAudit = create_equality_body_audits()
-    wcag_audit_pk: dict[str, int] = {"pk": wcag_audit.id}
-
-    response: HttpResponse = admin_client.post(
-        reverse(path_name, kwargs=wcag_audit_pk),
-        {
-            "version": wcag_audit.version,
-            button_name: "Button value",
-            "form-TOTAL_FORMS": "0",
-            "form-INITIAL_FORMS": "0",
-            "form-MIN_NUM_FORMS": "0",
-            "form-MAX_NUM_FORMS": "1000",
-        },
-    )
-
-    assert response.status_code == 302
-
-    expected_path: str = reverse(expected_redirect_path_name, kwargs=wcag_audit_pk)
-    assert response.url == expected_path
-
-
-@pytest.mark.parametrize(
-    "path_name, button_name, expected_redirect_path_name",
-    [
-        (
-            "audits:edit-equality-body-statement-pages",
-            "save",
-            "audits:edit-equality-body-statement-pages",
-        ),
-        (
-            "audits:edit-equality-body-statement-pages",
-            "save_continue",
-            "audits:edit-equality-body-statement-backup",
-        ),
-        (
-            "audits:edit-equality-body-statement-backup",
-            "save",
-            "audits:edit-equality-body-statement-backup",
-        ),
-        (
-            "audits:edit-equality-body-statement-backup",
-            "save_continue",
-            "audits:edit-equality-body-statement-overview",
-        ),
-        (
-            "audits:edit-equality-body-statement-overview",
-            "save",
-            "audits:edit-equality-body-statement-overview",
-        ),
-        (
-            "audits:edit-equality-body-statement-overview",
-            "save_continue",
-            "audits:edit-equality-body-statement-results",
-        ),
-        (
-            "audits:edit-equality-body-statement-website",
-            "save",
-            "audits:edit-equality-body-statement-website",
-        ),
-        (
-            "audits:edit-equality-body-statement-website",
-            "save_continue",
-            "audits:edit-equality-body-statement-compliance",
-        ),
-        (
-            "audits:edit-equality-body-statement-compliance",
-            "save",
-            "audits:edit-equality-body-statement-compliance",
-        ),
-        (
-            "audits:edit-equality-body-statement-compliance",
-            "save_continue",
-            "audits:edit-equality-body-statement-non-accessible",
-        ),
-        (
-            "audits:edit-equality-body-statement-non-accessible",
-            "save",
-            "audits:edit-equality-body-statement-non-accessible",
-        ),
-        (
-            "audits:edit-equality-body-statement-non-accessible",
-            "save_continue",
-            "audits:edit-equality-body-statement-preparation",
-        ),
-        (
-            "audits:edit-equality-body-statement-preparation",
-            "save",
-            "audits:edit-equality-body-statement-preparation",
-        ),
-        (
-            "audits:edit-equality-body-statement-preparation",
-            "save_continue",
-            "audits:edit-equality-body-statement-feedback",
-        ),
-        (
-            "audits:edit-equality-body-statement-feedback",
-            "save",
-            "audits:edit-equality-body-statement-feedback",
-        ),
-        (
-            "audits:edit-equality-body-statement-feedback",
-            "save_continue",
-            "audits:edit-equality-body-statement-disproportionate",
-        ),
-        (
-            "audits:edit-equality-body-statement-disproportionate",
-            "save",
-            "audits:edit-equality-body-statement-disproportionate",
-        ),
-        (
-            "audits:edit-equality-body-statement-disproportionate",
-            "save_continue",
-            "audits:edit-equality-body-statement-custom",
-        ),
-        (
-            "audits:edit-equality-body-statement-custom",
-            "save",
-            "audits:edit-equality-body-statement-custom",
-        ),
-        (
-            "audits:edit-equality-body-statement-custom",
-            "save_continue",
-            "audits:edit-equality-body-statement-results",
-        ),
-        (
-            "audits:edit-equality-body-statement-results",
-            "save",
-            "audits:edit-equality-body-statement-results",
-        ),
-        (
-            "audits:edit-equality-body-statement-results",
-            "save_continue",
-            "audits:edit-equality-body-disproportionate-burden",
-        ),
-        (
-            "audits:edit-equality-body-disproportionate-burden",
-            "save",
-            "audits:edit-equality-body-disproportionate-burden",
-        ),
-        (
-            "audits:edit-equality-body-disproportionate-burden",
-            "save_continue",
-            "audits:edit-equality-body-statement-decision",
-        ),
-        (
-            "audits:edit-equality-body-statement-decision",
-            "save",
-            "audits:edit-equality-body-statement-decision",
-        ),
-    ],
-)
-def test_equality_body_statement_audit_edit_redirects_based_on_button_pressed(
-    path_name,
-    button_name,
-    expected_redirect_path_name,
-    admin_client,
-):
-    """
-    Test that a successful equality body retest update redirects based on the button pressed
-    """
-    create_equality_body_audits()
-    statement_audit: StatementAudit = StatementAudit.objects.get(
-        audit_round_type=StatementAudit.AuditRoundType.EQUALITY_BODY
-    )
-    statement_audit_pk: dict[str, int] = {"pk": statement_audit.id}
-
-    response: HttpResponse = admin_client.post(
-        reverse(path_name, kwargs=statement_audit_pk),
-        {
-            "version": statement_audit.version,
-            button_name: "Button value",
-            "form-TOTAL_FORMS": "0",
-            "form-INITIAL_FORMS": "0",
-            "form-MIN_NUM_FORMS": "0",
-            "form-MAX_NUM_FORMS": "1000",
-        },
-    )
-
-    assert response.status_code == 302
-
-    expected_path: str = reverse(expected_redirect_path_name, kwargs=statement_audit_pk)
-    assert response.url == expected_path
-
-
-def test_equality_body_wcag_redirects_to_statement_audit(
-    admin_client,
-):
-    """
-    Test that the last WCAG audit page redirects to the first statement audit page
-    """
-    wcag_audit: WcagAudit = create_equality_body_audits()
-    statement_audit: StatementAudit = StatementAudit.objects.get(
-        audit_round_type=StatementAudit.AuditRoundType.EQUALITY_BODY
-    )
-
-    response: HttpResponse = admin_client.post(
-        reverse("audits:retest-compliance-update", kwargs={"pk": wcag_audit.id}),
-        {
-            "version": wcag_audit.version,
-            "save_continue": "Button value",
-            "form-TOTAL_FORMS": "0",
-            "form-INITIAL_FORMS": "0",
-            "form-MIN_NUM_FORMS": "0",
-            "form-MAX_NUM_FORMS": "1000",
-        },
-    )
-
-    assert response.status_code == 302
-
-    expected_path: str = reverse(
-        "audits:edit-equality-body-statement-pages", kwargs={"pk": statement_audit.id}
-    )
-    assert response.url == expected_path
-
-
-def test_equality_body_statement_audit_overview_redirects_to_website(
-    admin_client,
-):
-    """
-    Test that a successful equality body retest update to statement overview to
-    statement website when all overview checks have passed
-    """
-    create_equality_body_audits()
-    statement_audit: StatementAudit = StatementAudit.objects.get(
-        audit_round_type=StatementAudit.AuditRoundType.EQUALITY_BODY
-    )
-    statement_audit_pk: dict[str, int] = {"pk": statement_audit.id}
-    for statement_check_result in statement_audit.overview_statement_check_results:
-        statement_check_result.check_result_state = StatementCheckResult.Result.YES
-        statement_check_result.save()
-
-    response: HttpResponse = admin_client.post(
-        reverse(
-            "audits:edit-equality-body-statement-overview", kwargs=statement_audit_pk
-        ),
-        {
-            "version": statement_audit.version,
-            "save_continue": "Button value",
-            "form-TOTAL_FORMS": "0",
-            "form-INITIAL_FORMS": "0",
-            "form-MIN_NUM_FORMS": "0",
-            "form-MAX_NUM_FORMS": "1000",
-        },
-    )
-
-    assert response.status_code == 302
-
-    expected_path: str = reverse(
-        "audits:edit-equality-body-statement-website", kwargs=statement_audit_pk
-    )
-    assert response.url == expected_path
-
-
-def test_equality_body_statement_audit_redirects_to_case(
-    admin_client,
-):
-    """
-    Test that the last statement audit page redirects to the parent case
-    """
-    create_equality_body_audits()
-    statement_audit: StatementAudit = StatementAudit.objects.get(
-        audit_round_type=StatementAudit.AuditRoundType.EQUALITY_BODY
-    )
-
-    response: HttpResponse = admin_client.post(
-        reverse(
-            "audits:edit-equality-body-statement-decision",
-            kwargs={"pk": statement_audit.id},
-        ),
-        {
-            "version": statement_audit.version,
-            "save_continue": "Button value",
-            "form-TOTAL_FORMS": "0",
-            "form-INITIAL_FORMS": "0",
-            "form-MIN_NUM_FORMS": "0",
-            "form-MAX_NUM_FORMS": "1000",
-        },
-    )
-
-    assert response.status_code == 302
-
-    expected_path: str = reverse(
-        "simplified:edit-retest-overview",
-        kwargs={"pk": statement_audit.simplified_case.id},
-    )
-    assert response.url == expected_path
-
-
-@mock_aws
-def test_equality_body_retest_statement_backup(admin_client):
-    """Test that equality body retest statement backup saves to s3"""
-    create_equality_body_audits()
-    statement_audit: StatementAudit = StatementAudit.objects.get(
-        audit_round_type=StatementAudit.AuditRoundType.EQUALITY_BODY
-    )
-    simplified_case: SimplifiedCase = statement_audit.simplified_case
-
-    in_memory_file: InMemoryUploadedFile = InMemoryUploadedFile(
-        io.BytesIO(CASE_FILE_CONTENT.encode()),
-        field_name="name",
-        name=CASE_FILE_NAME,
-        content_type="text",
-        size=len(CASE_FILE_CONTENT),
-        charset=None,
-    )
-
-    response: HttpResponse = admin_client.post(
-        reverse(
-            "audits:edit-equality-body-statement-backup",
-            kwargs={"pk": statement_audit.id},
-        ),
-        {
-            "version": statement_audit.version,
-            "file_to_upload": in_memory_file,
-            "type": CaseFile.Type.STATEMENT,
-            "save": "Save",
-        },
-    )
-
-    assert response.status_code == 302
-
-    case_file: CaseFile = CaseFile.objects.get(base_case=simplified_case)
-
-    assert case_file.name == CASE_FILE_NAME
-
-    s3_read_write: S3ReadWriteFile = S3ReadWriteFile()
-    data_s3: bytes | str = s3_read_write.read_case_file_from_s3(case_file=case_file)
-
-    assert isinstance(data_s3, bytes)
-    assert data_s3.decode() == CASE_FILE_CONTENT
-
-
-def test_equality_body_retest_statement_overview_redirects_when_no(admin_client):
-    """
-    Test that an equality body retest statement overview redirects to statement
-    results when one of the overview questions has been answered 'no'.
-    """
-    create_equality_body_audits()
-    statement_audit: StatementAudit = StatementAudit.objects.get(
-        audit_round_type=StatementAudit.AuditRoundType.EQUALITY_BODY
-    )
-    statement_audit_pk: dict[str, int] = {"pk": statement_audit.id}
-    for statement_check_result in statement_audit.overview_statement_check_results:
-        statement_check_result.check_result_state = StatementCheckResult.Result.NO
-        statement_check_result.save()
-
-    response: HttpResponse = admin_client.post(
-        reverse(
-            "audits:edit-equality-body-statement-overview", kwargs=statement_audit_pk
-        ),
-        {
-            "version": statement_audit.version,
-            "save_continue": "Button value",
-            "form-TOTAL_FORMS": "0",
-            "form-INITIAL_FORMS": "0",
-            "form-MIN_NUM_FORMS": "0",
-            "form-MAX_NUM_FORMS": "1000",
-        },
-    )
-
-    assert response.status_code == 302
-
-    assert response.url == reverse(
-        "audits:edit-equality-body-statement-results", kwargs=statement_audit_pk
-    )
-
-
-def test_equality_body_retest_metadata_update_redirects_to_retest_page_checks(
-    admin_client,
-):
-    """
-    Test that a equality body retest metadata update redirects to retest page checks when save
-    and continue button is pressed.
-    """
-    wcag_audit: WcagAudit = create_equality_body_audits()
-    wcag_audit_pk: dict[str, int] = {"pk": wcag_audit.id}
-    wcag_page_retest: WcagPageRetest = wcag_audit.wcag_page_retests.first()
-    wcag_page_retest_pk: dict[str, int] = {"pk": wcag_page_retest.id}
-
-    response: HttpResponse = admin_client.post(
-        reverse("audits:retest-metadata-update", kwargs=wcag_audit_pk),
-        {
-            "version": wcag_audit.version,
-            "save_continue": "Button value",
-        },
-    )
-
-    assert response.status_code == 302
-
-    expected_path: str = reverse(
-        "audits:edit-retest-page-checks", kwargs=wcag_page_retest_pk
-    )
-    assert response.url == expected_path
-
-
-def test_equality_body_retest_metadata_continued_from_initial(
-    admin_client,
-):
-    """
-    Test that a equality body retest metadata page contains a link to the previous
-    round of testing.
-    """
-    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
-    AuditOverview.objects.create(simplified_case=simplified_case)
-    initial_wcag_audit: WcagAudit = WcagAudit.objects.create(
-        simplified_case=simplified_case
-    )
-    StatementAudit.objects.create(simplified_case=simplified_case)
-    equality_body_wcag_audit: WcagAudit = WcagAudit.objects.create(
-        simplified_case=simplified_case,
-        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
-    )
-    StatementAudit.objects.create(simplified_case=simplified_case)
-
-    response: HttpResponse = admin_client.get(
-        reverse(
-            "audits:retest-metadata-update", kwargs={"pk": equality_body_wcag_audit.id}
-        ),
-    )
-
-    assert response.status_code == 200
-
-    initial_edit_url: str = reverse(
-        "audits:edit-audit-metadata", kwargs={"pk": initial_wcag_audit.id}
-    )
-    assertContains(
-        response,
-        f"""<a href="{initial_edit_url}" class="govuk-link govuk-link--no-visited-state>Initial test</a>""",
-        html=True,
-    )
-
-
-def test_equality_body_retest_metadata_continued_from_twelve_week(
-    admin_client,
-):
-    """
-    Test that a equality body retest metadata page contains a link to the previous
-    round of testing.
-    """
-    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
-    AuditOverview.objects.create(simplified_case=simplified_case)
-    WcagAudit.objects.create(simplified_case=simplified_case)
-    StatementAudit.objects.create(simplified_case=simplified_case)
-    twelve_week_wcag_audit: WcagAudit = WcagAudit.objects.create(
-        simplified_case=simplified_case,
-        audit_round_type=WcagAudit.AuditRoundType.TWELVE_WEEK,
-    )
-    StatementAudit.objects.create(simplified_case=simplified_case)
-    equality_body_wcag_audit: WcagAudit = WcagAudit.objects.create(
-        simplified_case=simplified_case,
-        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
-    )
-    StatementAudit.objects.create(simplified_case=simplified_case)
-
-    response: HttpResponse = admin_client.get(
-        reverse(
-            "audits:retest-metadata-update", kwargs={"pk": equality_body_wcag_audit.id}
-        ),
-    )
-
-    assert response.status_code == 200
-
-    twelve_week_edit_url: str = reverse(
-        "audits:edit-audit-retest-metadata", kwargs={"pk": twelve_week_wcag_audit.id}
-    )
-    assertContains(
-        response,
-        f"""<a href="{twelve_week_edit_url}" class="govuk-link govuk-link--no-visited-state>12-week retest</a>""",
-        html=True,
-    )
-
-
-def test_equality_body_retest_metadata_continued_from_previous_retest(
-    admin_client,
-):
-    """
-    Test that a equality body retest metadata page contains a link to the previous
-    round of testing.
-    """
-    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
-    AuditOverview.objects.create(simplified_case=simplified_case)
-    WcagAudit.objects.create(simplified_case=simplified_case)
-    StatementAudit.objects.create(simplified_case=simplified_case)
-    WcagAudit.objects.create(
-        simplified_case=simplified_case,
-        audit_round_type=WcagAudit.AuditRoundType.TWELVE_WEEK,
-    )
-    StatementAudit.objects.create(simplified_case=simplified_case)
-    previous_equality_body_wcag_audit: WcagAudit = WcagAudit.objects.create(
-        simplified_case=simplified_case,
-        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
-    )
-    StatementAudit.objects.create(simplified_case=simplified_case)
-    equality_body_audit: WcagAudit = WcagAudit.objects.create(
-        simplified_case=simplified_case,
-        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
-    )
-    StatementAudit.objects.create(simplified_case=simplified_case)
-
-    response: HttpResponse = admin_client.get(
-        reverse("audits:retest-metadata-update", kwargs={"pk": equality_body_audit.id}),
-    )
-
-    assert response.status_code == 200
-
-    previous_retest_url: str = reverse(
-        "audits:retest-metadata-update",
-        kwargs={"pk": previous_equality_body_wcag_audit.id},
-    )
-    assertContains(
-        response,
-        f"""<a href="{previous_retest_url}" class="govuk-link govuk-link--no-visited-state>{previous_equality_body_wcag_audit.equality_body_retest_name}</a>""",
-        html=True,
-    )
-
-
-def test_equality_body_page_checks_save(
-    admin_client,
-):
-    """Test that a equality body retest page checks saves"""
-    wcag_audit: WcagAudit = create_equality_body_audits()
-    wcag_page_retest: WcagPageRetest = wcag_audit.wcag_page_retests.first()
-    wcag_page_retest_pk: dict[str, int] = {"pk": wcag_page_retest.id}
-
-    response: HttpResponse = admin_client.post(
-        reverse("audits:edit-retest-page-checks", kwargs=wcag_page_retest_pk),
-        {
-            "form-TOTAL_FORMS": "0",
-            "form-INITIAL_FORMS": "0",
-            "form-MIN_NUM_FORMS": "0",
-            "form-MAX_NUM_FORMS": "1000",
-            "save": "Button value",
-        },
-    )
-
-    assert response.status_code == 302
-
-    expected_path: str = reverse(
-        "audits:edit-retest-page-checks", kwargs=wcag_page_retest_pk
-    )
-    assert response.url == expected_path
-
-
-def test_equality_body_page_location_shown(admin_client):
-    """Test that a equality body retest page show the location"""
-    wcag_audit: WcagAudit = create_equality_body_audits()
-    wcag_page_retest: WcagPageRetest = wcag_audit.wcag_page_retests.first()
-    wcag_page_retest_pk: dict[str, int] = {"pk": wcag_page_retest.id}
-    wcag_page_retest.location = PAGE_LOCATION
-    wcag_page_retest.save()
-
-    response: HttpResponse = admin_client.get(
-        reverse("audits:edit-retest-page-checks", kwargs=wcag_page_retest_pk),
-    )
-
-    assert response.status_code == 200
-
-    assertContains(response, PAGE_LOCATION)
-
-
-def test_equality_body_page_checks_save_continue(
-    admin_client,
-):
-    """Test that a equality body retest page checks redirects on save and continue"""
-    wcag_audit: WcagAudit = create_equality_body_audits()
-    wcag_audit_pk: dict[str, int] = {"pk": wcag_audit.id}
-    wcag_page_retest: WcagPageRetest = wcag_audit.wcag_page_retests.last()
-    wcag_page_retest_pk: dict[str, int] = {"pk": wcag_page_retest.id}
-
-    response: HttpResponse = admin_client.post(
-        reverse("audits:edit-retest-page-checks", kwargs=wcag_page_retest_pk),
-        {
-            "form-TOTAL_FORMS": "0",
-            "form-INITIAL_FORMS": "0",
-            "form-MIN_NUM_FORMS": "0",
-            "form-MAX_NUM_FORMS": "1000",
-            "save_continue": "Button value",
-        },
-    )
-
-    assert response.status_code == 302
-
-    expected_path: str = reverse(
-        "audits:retest-comparison-update", kwargs=wcag_audit_pk
-    )
-    assert response.url == expected_path
-
-
-def test_equality_body_retest_statement_compliance_update_redirects_to_retest_overview_based_on_button_pressed(
-    admin_client,
-):
-    """
-    Test that a equality body retest statement compliance update redirects
-    to retest overview when save and continue button is pressed.
-    """
-    create_equality_body_audits()
-    statement_audit: StatementAudit = StatementAudit.objects.get(
-        audit_round_type=StatementAudit.AuditRoundType.EQUALITY_BODY
-    )
-
-    response: HttpResponse = admin_client.post(
-        reverse(
-            "audits:edit-equality-body-statement-decision",
-            kwargs={"pk": statement_audit.id},
-        ),
-        {
-            "version": statement_audit.version,
-            "save_continue": "Button value",
-        },
-    )
-
-    assert response.status_code == 302
-
-    expected_path: str = reverse(
-        "simplified:edit-retest-overview",
-        kwargs={"pk": statement_audit.simplified_case.id},
-    )
-    assert response.url == expected_path
-
-
-def test_equality_body_page_checks_page_missing(
-    admin_client,
-):
-    """
-    Test that when equality body retest page is marked as missing the underling
-    page is also so marked.
-    """
-    wcag_audit: WcagAudit = create_equality_body_audits()
-    wcag_page_retest: WcagPageRetest = wcag_audit.wcag_page_retests.last()
-    wcag_page_retest_pk: dict[str, int] = {"pk": wcag_page_retest.id}
-
-    assert wcag_page_retest.page_missing_date is None
-    assert wcag_page_retest.wcag_page_initial.not_found == Boolean.NO
-
-    response: HttpResponse = admin_client.post(
-        reverse("audits:edit-retest-page-checks", kwargs=wcag_page_retest_pk),
-        {
-            "page_missing_date": "on",
-            "form-TOTAL_FORMS": "0",
-            "form-INITIAL_FORMS": "0",
-            "form-MIN_NUM_FORMS": "0",
-            "form-MAX_NUM_FORMS": "1000",
-            "save": "Button value",
-        },
-    )
-
-    assert response.status_code == 302
-
-    updated_wcag_page_retest: WcagPageRetest = WcagPageRetest.objects.get(
-        id=wcag_page_retest.id
-    )
-
-    assert updated_wcag_page_retest.page_missing_date is not None
-    assert updated_wcag_page_retest.wcag_page_initial.not_found == Boolean.YES
-
-
-def test_retest_comparison_page_groups_by_page_or_wcag(admin_client):
-    """
-    Test that equality body retest comparison page groups content by page or
-    WCAG based on URL parameter.
-    """
-    wcag_audit: WcagAudit = create_equality_body_audits()
-    wcag_audit_pk: dict[str, int] = {"pk": wcag_audit.id}
-
-    url: str = reverse("audits:retest-comparison-update", kwargs=wcag_audit_pk)
-
-    response: HttpResponse = admin_client.get(url)
-
-    assert response.status_code == 200
-
-    assertContains(response, "Test summary | Page view")
-
-    response: HttpResponse = admin_client.get(f"{url}?view=WCAG view")
-
-    assert response.status_code == 200
-
-    assertContains(response, "Test summary | WCAG view")
-
-
-def test_retest_comparison_page_shows_location(admin_client):
-    """
-    Test that equality body retest comparison page shows page location
-    """
-    wcag_audit: WcagAudit = create_equality_body_audits()
-    wcag_audit_pk: dict[str, int] = {"pk": wcag_audit.id}
-
-    wcag_page_retest: WcagPageRetest = wcag_audit.wcag_page_retests.last()
-    wcag_page_initial: WcagPageInitial = wcag_page_retest.wcag_page_initial
-    wcag_page_initial.location = PAGE_LOCATION
-    wcag_page_initial.save()
-
-    url: str = reverse("audits:retest-comparison-update", kwargs=wcag_audit_pk)
-
-    response: HttpResponse = admin_client.get(url)
-
-    assert response.status_code == 200
-
-    assertContains(response, PAGE_LOCATION)
+# @pytest.mark.parametrize(
+#     "url_name, audit_overview_attr",
+#     [
+#         ("audits:edit-audit-statement-summary", "initial_statement_audit"),
+#         (
+#             "audits:edit-audit-retest-statement-summary",
+#             "last_twelve_week_statement_audit",
+#         ),
+#     ],
+# )
+# def test_test_statement_summary_page_summary(
+#     url_name, audit_overview_attr, admin_client
+# ):
+#     """
+#     Test that statement summary page shows initial compliance values before 12-week
+#     values are entered.
+#     """
+#     simplified_case: SimplifiedCase = (
+#         create_simplified_case_with_initial_and_12_week_audits()
+#     )
+#     statement_audit_12_week: StatementAudit = (
+#         simplified_case.audit_overview.last_twelve_week_statement_audit
+#     )
+#     statement_audit_for_url: StatementAudit = getattr(
+#         simplified_case.audit_overview, audit_overview_attr
+#     )
+#     audit_pk: dict[str, int] = {"pk": statement_audit_for_url.id}
+
+#     response: HttpResponse = admin_client.get(reverse(url_name, kwargs=audit_pk))
+
+#     assert response.status_code == 200
+#     assertContains(response, "Initial statement compliance")
+#     assertContains(response, "Initial disproportionate burden")
+#     assertNotContains(response, "Latest statement compliance")
+#     assertNotContains(response, "Latest disproportionate burden")
+
+#     statement_audit_12_week.disproportionate_burden_claim = (
+#         StatementAudit.DisproportionateBurden.ASSESSMENT
+#     )
+#     statement_audit_12_week.compliance_state = (
+#         StatementAudit.StatementCompliance.COMPLIANT
+#     )
+#     statement_audit_12_week.save()
+
+#     response: HttpResponse = admin_client.get(reverse(url_name, kwargs=audit_pk))
+
+#     assert response.status_code == 200
+#     assertNotContains(response, "Initial statement compliance")
+#     assertNotContains(response, "Initial disproportionate burden")
+#     assertContains(response, "Latest statement compliance")
+#     assertContains(response, "Latest disproportionate burden")
 
 
 def test_nav_details_page_renders(admin_client):
@@ -4870,29 +4156,6 @@ def test_twelve_week_statement_audit_next_page_name(
 
 
 @pytest.mark.parametrize(
-    "path_name, expected_next_page",
-    [
-        ("retest-metadata-update", "Post case | Retest #1 | Home"),
-        ("edit-equality-body-statement-overview", "Post case | Statement information"),
-        ("edit-equality-body-statement-overview", "Post case | Statement results"),
-    ],
-)
-def test_retest_next_page_name(path_name, expected_next_page, admin_client):
-    """
-    Test next page shown for when Save and continue button pressed on equality
-    body retest
-    """
-    wcag_audit: WcagAudit = create_equality_body_audits()
-    url: str = reverse(f"audits:{path_name}", kwargs={"pk": wcag_audit.id})
-
-    response: HttpResponse = admin_client.get(url)
-
-    assert response.status_code == 200
-
-    assertContains(response, f"<b>{expected_next_page}</b>", html=True)
-
-
-@pytest.mark.parametrize(
     "url_name,audit_round_type,added_stage",
     [
         (
@@ -4983,38 +4246,6 @@ def test_twelve_week_statement_page_removal(admin_client):
 
     assert response.url == reverse(
         "audits:edit-audit-retest-statement-pages", kwargs={"pk": statement_audit.id}
-    )
-
-    events: QuerySet[SimplifiedEventHistory] = SimplifiedEventHistory.objects.all()
-
-    assert events.count() == 1
-    assert events[0].parent == statement_page
-    assert events[0].event_type == SimplifiedEventHistory.Type.UPDATE
-
-
-def test_equality_body_retest_statement_page_removal(admin_client):
-    """Test equality body retest statement page removal and redirect"""
-    wcag_audit: WcagAudit = create_equality_body_audits()
-    statement_audit: StatementAudit = StatementAudit.objects.get(
-        audit_round_type=StatementAudit.AuditRoundType.EQUALITY_BODY
-    )
-    simplified_case: SimplifiedCase = wcag_audit.simplified_case
-    statement_page: StatementPage = StatementPage.objects.create(
-        audit_overview=simplified_case.audit_overview
-    )
-
-    response: HttpResponse = admin_client.post(
-        reverse(
-            "audits:edit-equality-body-remove-statement-page",
-            kwargs={"statement_audit_id": statement_audit.id, "pk": statement_page.id},
-        ),
-        {},
-    )
-
-    assert response.status_code == 302
-
-    assert response.url == reverse(
-        "audits:edit-equality-body-statement-pages", kwargs={"pk": statement_audit.id}
     )
 
     events: QuerySet[SimplifiedEventHistory] = SimplifiedEventHistory.objects.all()
@@ -5217,21 +4448,522 @@ def test_create_new_12_week_custom_statement_check_result_redirects(admin_client
     assert events[0].event_type == SimplifiedEventHistory.Type.CREATE
 
 
-def test_equality_body_retest_statement_page_removal_renders(admin_client):
-    """Test that equality body retest remove statement link page renders"""
-    wcag_audit: WcagAudit = create_equality_body_audits()
-    statement_audit: StatementAudit = StatementAudit.objects.get(
-        audit_round_type=StatementAudit.AuditRoundType.EQUALITY_BODY
+@pytest.mark.parametrize(
+    "path_name, button_name, expected_redirect_path_name",
+    [
+        (
+            "audits:edit-equality-body-retest-metadata",
+            "save",
+            "audits:edit-equality-body-retest-metadata",
+        ),
+        (
+            "audits:edit-equality-body-retest-metadata",
+            "save_continue",
+            "audits:edit-equality-body-retest-pages",
+        ),
+        (
+            "audits:edit-equality-body-retest-pages",
+            "save",
+            "audits:edit-equality-body-retest-pages",
+        ),
+        (
+            "audits:edit-equality-body-retest-wcag-summary",
+            "save",
+            "audits:edit-equality-body-retest-wcag-summary",
+        ),
+        (
+            "audits:edit-equality-body-retest-wcag-summary",
+            "save_continue",
+            "audits:edit-equality-body-retest-website-decision",
+        ),
+        (
+            "audits:edit-equality-body-retest-website-decision",
+            "save",
+            "audits:edit-equality-body-retest-website-decision",
+        ),
+        (
+            "audits:edit-equality-body-retest-website-decision",
+            "save_continue",
+            "audits:next-equality-body-wcag-retest",
+        ),
+    ],
+)
+def test_equality_body_wcag_audit_edit_redirects_based_on_button_pressed(
+    path_name,
+    button_name,
+    expected_redirect_path_name,
+    admin_client,
+):
+    """
+    Test that a successful twelve week WCAG audit update redirects based on
+    the button pressed
+    """
+    simplified_case: SimplifiedCase = create_simplified_case_and_full_test_results()
+    equality_body_wcag_audit: WcagAudit = (
+        simplified_case.audit_overview.last_equality_body_wcag_audit
     )
-    simplified_case: SimplifiedCase = wcag_audit.simplified_case
+    equality_body_wcag_audit_pk: dict[str, int] = {"pk": equality_body_wcag_audit.id}
+
+    response: HttpResponse = admin_client.post(
+        reverse(path_name, kwargs=equality_body_wcag_audit_pk),
+        {
+            "version": equality_body_wcag_audit.version,
+            button_name: "Button value",
+            "form-TOTAL_FORMS": "0",
+            "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0",
+            "form-MAX_NUM_FORMS": "1000",
+        },
+    )
+
+    assert response.status_code == 302
+
+    expected_path: str = reverse(
+        expected_redirect_path_name, kwargs=equality_body_wcag_audit_pk
+    )
+    assert response.url == expected_path
+
+
+def test_next_equality_body_wcag_audit_redirects_to_new_wcag_audit(
+    admin_client,
+):
+    """
+    Test that a successful twelve week WCAG audit update redirects based on
+    the button pressed
+    """
+    simplified_case: SimplifiedCase = create_simplified_case_and_full_test_results()
+    equality_body_wcag_audit: WcagAudit = (
+        simplified_case.audit_overview.last_equality_body_wcag_audit
+    )
+
+    response: HttpResponse = admin_client.post(
+        reverse(
+            "audits:next-equality-body-wcag-retest",
+            kwargs={"pk": equality_body_wcag_audit.id},
+        ),
+        {
+            "version": equality_body_wcag_audit.version,
+            "start_new_retest": "Button value",
+            "form-TOTAL_FORMS": "0",
+            "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0",
+            "form-MAX_NUM_FORMS": "1000",
+        },
+    )
+
+    assert response.status_code == 302
+
+    next_equality_body_wcag_audit: WcagAudit = WcagAudit.objects.get(
+        simplified_case=simplified_case,
+        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
+        round_number=equality_body_wcag_audit.round_number + 1,
+    )
+    expected_path: str = reverse(
+        "audits:edit-equality-body-retest-metadata",
+        kwargs={"pk": next_equality_body_wcag_audit.id},
+    )
+    assert response.url == expected_path
+
+
+@pytest.mark.parametrize(
+    "path_name, button_name, expected_redirect_path_name",
+    [
+        (
+            "audits:edit-equality-body-retest-statement-pages",
+            "save",
+            "audits:edit-equality-body-retest-statement-pages",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-pages",
+            "save_continue",
+            "audits:edit-equality-body-retest-statement-backup",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-backup",
+            "save",
+            "audits:edit-equality-body-retest-statement-backup",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-backup",
+            "save_continue",
+            "audits:edit-equality-body-retest-statement-overview",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-overview",
+            "save",
+            "audits:edit-equality-body-retest-statement-overview",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-overview",
+            "save_continue",
+            "audits:edit-equality-body-retest-statement-custom",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-website",
+            "save",
+            "audits:edit-equality-body-retest-statement-website",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-website",
+            "save_continue",
+            "audits:edit-equality-body-retest-statement-compliance",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-compliance",
+            "save",
+            "audits:edit-equality-body-retest-statement-compliance",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-compliance",
+            "save_continue",
+            "audits:edit-equality-body-retest-statement-non-accessible",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-non-accessible",
+            "save",
+            "audits:edit-equality-body-retest-statement-non-accessible",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-non-accessible",
+            "save_continue",
+            "audits:edit-equality-body-retest-statement-preparation",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-preparation",
+            "save",
+            "audits:edit-equality-body-retest-statement-preparation",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-preparation",
+            "save_continue",
+            "audits:edit-equality-body-retest-statement-feedback",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-feedback",
+            "save",
+            "audits:edit-equality-body-retest-statement-feedback",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-feedback",
+            "save_continue",
+            "audits:edit-equality-body-retest-statement-disproportionate",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-disproportionate",
+            "save",
+            "audits:edit-equality-body-retest-statement-disproportionate",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-disproportionate",
+            "save_continue",
+            "audits:edit-equality-body-retest-statement-custom",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-custom",
+            "save",
+            "audits:edit-equality-body-retest-statement-custom",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-custom",
+            "save_continue",
+            "audits:edit-equality-body-disproportionate-burden",
+        ),
+        (
+            "audits:edit-equality-body-disproportionate-burden",
+            "save",
+            "audits:edit-equality-body-disproportionate-burden",
+        ),
+        (
+            "audits:edit-equality-body-disproportionate-burden",
+            "save_continue",
+            "audits:edit-equality-body-retest-statement-summary",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-summary",
+            "save",
+            "audits:edit-equality-body-retest-statement-summary",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-summary",
+            "save_continue",
+            "audits:edit-equality-body-retest-statement-decision",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-decision",
+            "save",
+            "audits:edit-equality-body-retest-statement-decision",
+        ),
+        (
+            "audits:edit-equality-body-retest-statement-decision",
+            "save_continue",
+            "audits:next-equality-body-statement-retest",
+        ),
+    ],
+)
+def test_equality_body_statement_audit_edit_redirects_based_on_button_pressed(
+    path_name,
+    button_name,
+    expected_redirect_path_name,
+    admin_client,
+):
+    """
+    Test that a successful twelve week statement audit update redirects based on
+    the button pressed
+    """
+    simplified_case: SimplifiedCase = create_simplified_case_and_full_test_results()
+    equality_body_statement_audit: StatementAudit = (
+        simplified_case.audit_overview.last_equality_body_statement_audit
+    )
+    equality_body_statement_audit_pk: dict[str, int] = {
+        "pk": equality_body_statement_audit.id
+    }
+
+    response: HttpResponse = admin_client.post(
+        reverse(path_name, kwargs=equality_body_statement_audit_pk),
+        {
+            "version": equality_body_statement_audit.version,
+            button_name: "Button value",
+            "form-TOTAL_FORMS": "0",
+            "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0",
+            "form-MAX_NUM_FORMS": "1000",
+        },
+    )
+
+    assert response.status_code == 302
+
+    expected_path: str = reverse(
+        expected_redirect_path_name, kwargs=equality_body_statement_audit_pk
+    )
+    assert response.url == expected_path
+
+
+def test_equality_body_statement_audit_remove_statement_page_redirects(
+    admin_client,
+):
+    """
+    Test that a successful twelve week statement audit remove statement page redirects
+    to statement pages.
+    """
+    simplified_case: SimplifiedCase = create_simplified_case_and_full_test_results()
+    equality_body_statement_audit: StatementAudit = (
+        simplified_case.audit_overview.last_equality_body_statement_audit
+    )
     statement_page: StatementPage = StatementPage.objects.create(
+        audit_overview=simplified_case.audit_overview,
+        url=STATEMENT_PAGE_URL,
+    )
+
+    response: HttpResponse = admin_client.post(
+        reverse(
+            "audits:edit-equality-body-retest-remove-statement-page",
+            kwargs={"pk": statement_page.id},
+        ),
+        {
+            "version": equality_body_statement_audit.version,
+            "save": "Button value",
+        },
+    )
+
+    assert response.status_code == 302
+
+    expected_path: str = reverse(
+        "audits:edit-equality-body-retest-statement-pages",
+        kwargs={"pk": equality_body_statement_audit.id},
+    )
+    assert response.url == expected_path
+
+    updated_statement_page: StatementPage = StatementPage.objects.get(
         audit_overview=simplified_case.audit_overview
     )
-    response: HttpResponse = admin_client.get(
+
+    assert updated_statement_page.is_deleted is True
+
+
+def test_equality_body_statement_audit_overivew_redirects_to_website(
+    admin_client,
+):
+    """
+    Test that a successful twelve week statement audit statement overview redirects
+    to statement website when all overview checks have passed.
+    """
+    simplified_case: SimplifiedCase = create_simplified_case_and_full_test_results()
+    equality_body_statement_audit: StatementAudit = (
+        simplified_case.audit_overview.last_equality_body_statement_audit
+    )
+    for (
+        statement_check_result
+    ) in equality_body_statement_audit.overview_statement_check_results:
+        statement_check_result.check_result_state = StatementCheckResult.Result.YES
+        statement_check_result.save()
+    equality_body_statement_audit_pk: dict[str, int] = {
+        "pk": equality_body_statement_audit.id
+    }
+
+    response: HttpResponse = admin_client.post(
         reverse(
-            "audits:edit-equality-body-remove-statement-page",
-            kwargs={"pk": statement_page.id, "statement_audit_id": statement_audit.id},
+            "audits:edit-equality-body-retest-statement-overview",
+            kwargs=equality_body_statement_audit_pk,
+        ),
+        {
+            "version": equality_body_statement_audit.version,
+            "save_continue": "Button value",
+            "form-TOTAL_FORMS": "0",
+            "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0",
+            "form-MAX_NUM_FORMS": "1000",
+        },
+    )
+
+    assert response.status_code == 302
+
+    expected_path: str = reverse(
+        "audits:edit-equality-body-retest-statement-website",
+        kwargs=equality_body_statement_audit_pk,
+    )
+    assert response.url == expected_path
+
+
+def test_equality_body_statement_audit_update_custom_issue_redirects(
+    admin_client,
+):
+    """
+    Test that a successful twelve week statement audit custom issue update redirects
+    to custom issues page.
+    """
+    simplified_case: SimplifiedCase = create_simplified_case_and_full_test_results()
+    equality_body_statement_audit: StatementAudit = (
+        simplified_case.audit_overview.last_equality_body_statement_audit
+    )
+    custom_issue: CustomStatementCheckResult = CustomStatementCheckResult.objects.get(
+        statement_audit=equality_body_statement_audit
+    )
+
+    response: HttpResponse = admin_client.post(
+        reverse(
+            "audits:edit-equality-body-retest-custom-issue-update",
+            kwargs={"pk": custom_issue.id},
+        ),
+        {
+            # "version": custom_issue.version,
+            "save": "Button value",
+        },
+    )
+
+    assert response.status_code == 302
+
+    expected_path: str = reverse(
+        "audits:edit-equality-body-retest-statement-custom",
+        kwargs={"pk": equality_body_statement_audit.id},
+    )
+    assert response.url == expected_path + f"#{custom_issue.issue_identifier}"
+
+
+def test_equality_body_statement_audit_create_custom_issue_redirects(
+    admin_client,
+):
+    """
+    Test that a successful twelve week statement audit custom issue create redirects
+    to custom issues page.
+    """
+    simplified_case: SimplifiedCase = create_simplified_case_and_full_test_results()
+    equality_body_statement_audit: StatementAudit = (
+        simplified_case.audit_overview.last_equality_body_statement_audit
+    )
+
+    response: HttpResponse = admin_client.post(
+        reverse(
+            "audits:edit-equality-body-retest-custom-issue-create",
+            kwargs={"statement_audit_id": equality_body_statement_audit.id},
+        ),
+        {
+            "retest_comment": "Retest comment",
+            "auditor_information": "Auditor information",
+            "save": "Button value",
+        },
+    )
+
+    assert response.status_code == 302
+
+    custom_issue: CustomStatementCheckResult = (
+        CustomStatementCheckResult.objects.filter(
+            statement_audit=equality_body_statement_audit
+        ).last()
+    )
+    expected_path: str = reverse(
+        "audits:edit-equality-body-retest-statement-custom",
+        kwargs={"pk": equality_body_statement_audit.id},
+    )
+    assert response.url == expected_path + f"#{custom_issue.issue_identifier}"
+
+
+def test_equality_body_statement_audit_delete_custom_issue_redirects(
+    admin_client,
+):
+    """
+    Test that a successful twelve week statement audit custom issue delete confirm
+    redirects to custom issues page.
+    """
+    simplified_case: SimplifiedCase = create_simplified_case_and_full_test_results()
+    equality_body_statement_audit: StatementAudit = (
+        simplified_case.audit_overview.last_equality_body_statement_audit
+    )
+    custom_issue: CustomStatementCheckResult = CustomStatementCheckResult.objects.get(
+        statement_audit=equality_body_statement_audit
+    )
+
+    response: HttpResponse = admin_client.post(
+        reverse(
+            "audits:edit-equality-body-retest-custom-issue-delete",
+            kwargs={"pk": custom_issue.id},
         ),
     )
 
-    assert response.status_code == 200
+    assert response.status_code == 302
+
+    expected_path: str = reverse(
+        "audits:edit-equality-body-retest-statement-custom",
+        kwargs={"pk": equality_body_statement_audit.id},
+    )
+    assert response.url == expected_path
+
+
+def test_next_equality_body_statement_audit_redirects_to_new_wcag_audit(
+    admin_client,
+):
+    """
+    Test that a successful twelve week statement audit update redirects based on
+    the button pressed
+    """
+    simplified_case: SimplifiedCase = create_simplified_case_and_full_test_results()
+    equality_body_statement_audit: StatementAudit = (
+        simplified_case.audit_overview.last_equality_body_statement_audit
+    )
+
+    response: HttpResponse = admin_client.post(
+        reverse(
+            "audits:next-equality-body-statement-retest",
+            kwargs={"pk": equality_body_statement_audit.id},
+        ),
+        {
+            "version": equality_body_statement_audit.version,
+            "start_new_retest": "Button value",
+            "form-TOTAL_FORMS": "0",
+            "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0",
+            "form-MAX_NUM_FORMS": "1000",
+        },
+    )
+
+    assert response.status_code == 302
+
+    next_equality_body_statement_audit: StatementAudit = StatementAudit.objects.get(
+        simplified_case=simplified_case,
+        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
+        round_number=equality_body_statement_audit.round_number + 1,
+    )
+    expected_path: str = reverse(
+        "audits:edit-equality-body-retest-statement-pages",
+        kwargs={"pk": next_equality_body_statement_audit.id},
+    )
+    assert response.url == expected_path

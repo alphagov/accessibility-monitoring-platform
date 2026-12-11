@@ -255,6 +255,16 @@ class AuditOverview(models.Model):
         return self.simplified_case.wcagaudit_set.filter(is_deleted=False)
 
     @property
+    def retest_wcag_audits(self) -> QuerySet[WcagAudit]:
+        return self.wcag_audits.exclude(
+            audit_round_type=WcagAudit.AuditRoundType.INITIAL
+        )
+
+    @property
+    def last_retest_wcag_audit(self) -> WcagAudit | None:
+        return self.retest_wcag_audits.last()
+
+    @property
     def initial_wcag_audit(self) -> WcagAudit | None:
         return self.wcag_audits.filter(
             audit_round_type=WcagAudit.AuditRoundType.INITIAL
@@ -348,6 +358,16 @@ class AuditOverview(models.Model):
     @property
     def statement_audits(self) -> QuerySet[StatementAudit]:
         return self.simplified_case.statementaudit_set.filter(is_deleted=False)
+
+    @property
+    def retest_statement_audits(self) -> QuerySet[StatementAudit]:
+        return self.statement_audits.exclude(
+            audit_round_type=StatementAudit.AuditRoundType.INITIAL
+        )
+
+    @property
+    def last_retest_statement_audit(self) -> StatementAudit | None:
+        return self.retest_statement_audits.last()
 
     @property
     def initial_statement_audit(self) -> StatementAudit | None:
@@ -492,14 +512,10 @@ class AuditRound(VersionModel):
 
     @property
     def round_suffix(self) -> str:
-        if (
-            self.audit_round_type == AuditRound.AuditRoundType.INITIAL
-            or self.audit_round_type == AuditRound.AuditRoundType.TWELVE_WEEK
-        ):
+        if self.audit_round_type == AuditRound.AuditRoundType.INITIAL:
             round_suffix: str = ""
         else:
-            round_number: int = self.round_number - 1
-            round_suffix: str = f" #{round_number}"
+            round_suffix: str = f" #{self.round_number}"
         return round_suffix
 
     @property
@@ -1310,15 +1326,14 @@ class WcagCheckResultInitial(models.Model):
         return f"{self.issue_identifier} ({self.wcag_page_initial})"
 
     @property
-    def twelve_week_wcag_check_result_retests(self) -> QuerySet[WcagCheckResultRetest]:
+    def wcag_check_result_retests(self) -> QuerySet[WcagCheckResultRetest]:
         return WcagCheckResultRetest.objects.filter(
             wcag_check_result_initial=self,
-            wcag_audit__audit_round_type=WcagAudit.AuditRoundType.TWELVE_WEEK,
         ).order_by("id")
 
     @property
-    def last_twelve_week_wcag_check_result_retest(self) -> WcagCheckResultRetest | None:
-        return self.twelve_week_wcag_check_result_retests.last()
+    def last_wcag_check_result_retest(self) -> WcagCheckResultRetest | None:
+        return self.wcag_check_result_retests.last()
 
 
 class WcagCheckResultRetest(models.Model):

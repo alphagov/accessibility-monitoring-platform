@@ -28,14 +28,12 @@ from ..forms import (
     NextWcagAuditUpdateForm,
     RetestStatementAuditComplianceUpdateForm,
     RetestWcagAuditComplianceUpdateForm,
-    StatementAuditStatementBackupUpdateForm,
     StatementAuditStatementComplianceUpdateForm,
     StatementAuditStatementCustomUpdateForm,
     StatementAuditStatementDisproportionateUpdateForm,
     StatementAuditStatementFeedbackUpdateForm,
     StatementAuditStatementNonAccessibleUpdateForm,
     StatementAuditStatementOverviewUpdateForm,
-    StatementAuditStatementPagesUpdateForm,
     StatementAuditStatementPreparationUpdateForm,
     StatementAuditStatementWebsiteUpdateForm,
     StatementCheckResultRetestFormset,
@@ -69,17 +67,67 @@ from .base import (
     AuditSummaryFirstMixin,
     DeleteStatementPageUpdateView,
     StatementAuditUpdateView,
-    StatementBackupUpdateView,
     WcagAuditUpdateView,
 )
 
 
-class WcagAuditRetestMetadataUpdateView(WcagAuditUpdateView):
+def create_twelve_week_retest(
+    request: HttpRequest, pk: int  # pylint: disable=unused-argument
+) -> HttpResponse:
+    """
+    Start audit retest; Redirect to retest metadata page
+
+    Args:
+        request (HttpRequest): Django HttpRequest
+        pk (int): Id of audit_pverview to start retest of
+
+    Returns:
+        HttpResponse: Django HttpResponse
+    """
+    audit_overview: AuditOverview = get_object_or_404(AuditOverview, id=pk)
+    simplified_case: SimplifiedCase = audit_overview.simplified_case
+
+    twelve_week_wcag_audit: WcagAudit = create_retest_wcag_audit_and_check_results(
+        audit_overview=audit_overview,
+        audit_round_type=WcagAudit.AuditRoundType.TWELVE_WEEK,
+    )
+    record_simplified_model_create_event(
+        user=request.user,
+        model_object=twelve_week_wcag_audit,
+        simplified_case=simplified_case,
+    )
+    twelve_week_statement_audit: StatementAudit = (
+        create_statement_audit_and_check_results(
+            audit_overview=audit_overview,
+            audit_round_type=StatementAudit.AuditRoundType.TWELVE_WEEK,
+        )
+    )
+    record_simplified_model_create_event(
+        user=request.user,
+        model_object=twelve_week_statement_audit,
+        simplified_case=simplified_case,
+    )
+
+    CaseEvent.objects.create(
+        simplified_case=simplified_case,
+        done_by=request.user,
+        event_type=CaseEvent.EventType.START_RETEST,
+        message="Started retest",
+    )
+    return redirect(
+        reverse(
+            "audits:edit-audit-retest-metadata",
+            kwargs={"pk": twelve_week_wcag_audit.id},
+        )
+    )
+
+
+class WcagAuditTwelveWeekRetestMetadataUpdateView(WcagAuditUpdateView):
 
     form_class: type[WcagAuditRetestMetadataUpdateForm] = (
         WcagAuditRetestMetadataUpdateForm
     )
-    template_name: str = "audits/forms/twelve_week_retest_metadata.html"
+    template_name: str = "audits/forms/retest_metadata.html"
 
     def get_next_platform_page(self):
         wcag_audit: WcagAudit = self.object
@@ -96,10 +144,10 @@ class WcagAuditRetestMetadataUpdateView(WcagAuditUpdateView):
         )
 
 
-class WcagAuditRetestPagesView(WcagAuditUpdateView):
+class WcagAuditTwelveWeekRetestPagesView(WcagAuditUpdateView):
 
     form_class: type[WcagAuditRetestPagesUpdateForm] = WcagAuditRetestPagesUpdateForm
-    template_name: str = "audits/forms/twelve_week_pages.html"
+    template_name: str = "audits/forms/retest_pages.html"
 
     def get_next_platform_page(self):
         wcag_audit: WcagAudit = self.object
@@ -148,7 +196,7 @@ class WcagPageRetestCheckResultsUpdateView(NextPlatformPageMixin, UpdateView):
 
     model: type[WcagPageRetest] = WcagPageRetest
     form_class: type[WcagPageRetestUpdateForm] = WcagPageRetestUpdateForm
-    template_name: str = "audits/forms/twelve_week_wcag_page_retest_checks.html"
+    template_name: str = "audits/forms/wcag_page_retest_checks.html"
     context_object_name: str = "wcag_page_retest"
 
     def get_next_platform_page(self):
@@ -225,7 +273,7 @@ class WcagPageRetestCheckResultsUpdateView(NextPlatformPageMixin, UpdateView):
         return HttpResponseRedirect(self.get_success_url())
 
 
-class TwelveWeekWcagAuditSummaryFirstUpdateView(
+class RetestWcagAuditSummaryFirstUpdateView(
     AuditSummaryFirstMixin, WcagAuditUpdateView
 ):
 
@@ -233,7 +281,7 @@ class TwelveWeekWcagAuditSummaryFirstUpdateView(
     template_name: str = "audits/forms/test_summary_wcag.html"
 
 
-class WcagAuditComplianceRetestUpdateView(WcagAuditUpdateView):
+class RetestWcagAuditComplianceUpdateView(WcagAuditUpdateView):
 
     form_class: type[RetestWcagAuditComplianceUpdateForm] = (
         RetestWcagAuditComplianceUpdateForm
@@ -259,21 +307,20 @@ class NextTwelveWeekWcagAuditUpdateView(WcagAuditUpdateView):
 
     form_class: type[NextWcagAuditUpdateForm] = NextWcagAuditUpdateForm
     template_name: str = "audits/forms/next_twelve_week_wcag_audit.html"
+    audit_round_type: WcagAudit.AuditRoundType = WcagAudit.AuditRoundType.TWELVE_WEEK
 
     def form_valid(self, form: ModelForm):
         previous_wcag_audit: WcagAudit = self.object
         simplified_case: SimplifiedCase = previous_wcag_audit.simplified_case
         audit_overview: AuditOverview = simplified_case.audit_overview
 
-        new_twelve_week_wcag_audit: WcagAudit = (
-            create_retest_wcag_audit_and_check_results(
-                audit_overview=audit_overview,
-                audit_round_type=WcagAudit.AuditRoundType.TWELVE_WEEK,
-            )
+        new_retest_wcag_audit: WcagAudit = create_retest_wcag_audit_and_check_results(
+            audit_overview=audit_overview,
+            audit_round_type=self.audit_round_type,
         )
         record_simplified_model_create_event(
             user=self.request.user,
-            model_object=new_twelve_week_wcag_audit,
+            model_object=new_retest_wcag_audit,
             simplified_case=simplified_case,
         )
 
@@ -284,23 +331,20 @@ class NextTwelveWeekWcagAuditUpdateView(WcagAuditUpdateView):
             message="Started WCAG retest",
         )
 
-        self.new_twelve_week_wcag_audit = new_twelve_week_wcag_audit
+        self.new_retest_wcag_audit = new_retest_wcag_audit
 
         return super().form_valid(form)
 
     def get_success_url(self) -> str:
         return reverse(
             "audits:edit-audit-retest-metadata",
-            kwargs={"pk": self.new_twelve_week_wcag_audit.id},
+            kwargs={"pk": self.new_retest_wcag_audit.id},
         )
 
 
 class TwelveWeekAddStatementPageUpdateView(AddStatementLinkUpdateView):
     """View to add statement page in 12-week retest"""
 
-    form_class: type[StatementAuditStatementPagesUpdateForm] = (
-        StatementAuditStatementPagesUpdateForm
-    )
     template_name: str = "audits/forms/twelve_week_add_statement_link.html"
 
 
@@ -318,15 +362,6 @@ class TwelveWeekDeleteStatementPageUpdateView(DeleteStatementPageUpdateView):
                 "pk": statement_page.audit_overview.last_twelve_week_statement_audit.id
             },
         )
-
-
-class TwelveWeekStatementBackupUpdateView(StatementBackupUpdateView):
-    """View to backup statement in 12-week retest"""
-
-    form_class: type[StatementAuditStatementBackupUpdateForm] = (
-        StatementAuditStatementBackupUpdateForm
-    )
-    template_name: str = "audits/forms/twelve_week_statement_backup.html"
 
 
 class StatementCheckResultRetestFormsetView(StatementAuditUpdateView):
@@ -350,7 +385,7 @@ class StatementCheckResultRetestFormsetView(StatementAuditUpdateView):
                 StatementCheckResultRetestFormset(
                     queryset=StatementCheckResult.objects.filter(
                         statement_audit=statement_audit,
-                        statement_check_result_initial__type=self.statement_check_type,
+                        type=self.statement_check_type,
                     )
                 )
             )
@@ -421,7 +456,7 @@ class TwelveWeekStatementAuditOverviewUpdateView(StatementCheckResultRetestForms
         return context
 
 
-class AuditRetestStatementWebsiteFormView(StatementCheckResultRetestFormsetView):
+class RetestStatementWebsiteFormView(StatementCheckResultRetestFormsetView):
 
     form_class: type[StatementAuditStatementWebsiteUpdateForm] = (
         StatementAuditStatementWebsiteUpdateForm
@@ -429,68 +464,42 @@ class AuditRetestStatementWebsiteFormView(StatementCheckResultRetestFormsetView)
     statement_check_type: str = StatementCheck.Type.WEBSITE
 
 
-class AuditRetestStatementComplianceFormView(StatementCheckResultRetestFormsetView):
-    """
-    View to update statement compliance check results retest
-    """
-
+class RetestStatementComplianceFormView(StatementCheckResultRetestFormsetView):
     form_class: type[StatementAuditStatementComplianceUpdateForm] = (
         StatementAuditStatementComplianceUpdateForm
     )
     statement_check_type: str = StatementCheck.Type.COMPLIANCE
 
 
-class AuditRetestStatementNonAccessibleFormView(StatementCheckResultRetestFormsetView):
-    """
-    View to update statement non-accessible check results retest
-    """
-
+class RetestStatementNonAccessibleFormView(StatementCheckResultRetestFormsetView):
     form_class: type[StatementAuditStatementNonAccessibleUpdateForm] = (
         StatementAuditStatementNonAccessibleUpdateForm
     )
     statement_check_type: str = StatementCheck.Type.NON_ACCESSIBLE
 
 
-class AuditRetestStatementPreparationFormView(StatementCheckResultRetestFormsetView):
-    """
-    View to update statement preparation check results retest
-    """
-
+class RetestStatementPreparationFormView(StatementCheckResultRetestFormsetView):
     form_class: type[StatementAuditStatementPreparationUpdateForm] = (
         StatementAuditStatementPreparationUpdateForm
     )
     statement_check_type: str = StatementCheck.Type.PREPARATION
 
 
-class AuditRetestStatementFeedbackFormView(StatementCheckResultRetestFormsetView):
-    """
-    View to update statement feedback check results retest
-    """
-
+class RetestStatementFeedbackFormView(StatementCheckResultRetestFormsetView):
     form_class: type[StatementAuditStatementFeedbackUpdateForm] = (
         StatementAuditStatementFeedbackUpdateForm
     )
     statement_check_type: str = StatementCheck.Type.FEEDBACK
 
 
-class AuditRetestStatementDisproportionateFormView(
-    StatementCheckResultRetestFormsetView
-):
-    """
-    View to update statement disproportionate burden check results retest
-    """
-
+class RetestStatementDisproportionateFormView(StatementCheckResultRetestFormsetView):
     form_class: type[StatementAuditStatementDisproportionateUpdateForm] = (
         StatementAuditStatementDisproportionateUpdateForm
     )
     statement_check_type: str = StatementCheck.Type.DISPROPORTIONATE
 
 
-class AuditRetestCustomStatementIssueFormView(StatementAuditUpdateView):
-    """
-    View to add/update custom statement issues check results at 12-weeks
-    """
-
+class TwelveWeekRetestCustomStatementIssueListFormView(StatementAuditUpdateView):
     form_class: type[StatementAuditStatementCustomUpdateForm] = (
         StatementAuditStatementCustomUpdateForm
     )
@@ -499,11 +508,7 @@ class AuditRetestCustomStatementIssueFormView(StatementAuditUpdateView):
     )
 
 
-class AuditRetestCustomStatementIssueUpdateView(UpdateView):
-    """
-    View to update an initial custom issue
-    """
-
+class TwelveWeekRetestCustomStatementIssueUpdateView(UpdateView):
     model: type[CustomStatementCheckResult] = CustomStatementCheckResult
     context_object_name: str = "custom_issue"
     form_class: type[CustomStatementCheckResultRetestUpdateForm] = (
@@ -535,7 +540,7 @@ class AuditRetestCustomStatementIssueUpdateView(UpdateView):
         return f"{url}#{custom_issue.issue_identifier}"
 
 
-class AuditRetestCustomStatementIssueCreateView(CreateView):
+class TwelveWeekRetestCustomStatementIssueCreateView(CreateView):
 
     model: type[CustomStatementCheckResult] = CustomStatementCheckResult
     form_class: type[CustomStatementCheckResultRetestCreateForm] = (
@@ -580,7 +585,7 @@ class AuditRetestCustomStatementIssueCreateView(CreateView):
         return f"{url}#{custom_issue.issue_identifier}"
 
 
-class AuditRetestCustomStatementIssueConfirmDeleteTemplateView(TemplateView):
+class TwelveWeekRetestCustomStatementIssueConfirmDeleteTemplateView(TemplateView):
     template_name: str = (
         "audits/statement_checks/custom_statement_issue_twelve_week_confirm_delete.html"
     )
@@ -622,7 +627,7 @@ class TwelveWeekDisproportionateBurdenUpdateView(StatementAuditUpdateView):
     form_class: type[AuditTwelveWeekDisproportionateBurdenUpdateForm] = (
         AuditTwelveWeekDisproportionateBurdenUpdateForm
     )
-    template_name: str = "audits/forms/twelve_week_disproportionate_burden.html"
+    template_name: str = "audits/forms/retest_disproportionate_burden.html"
 
 
 class TwelveWeekStatementSummaryFirstUpdateView(
@@ -662,21 +667,22 @@ class NextTwelveWeekStatementAuditUpdateView(StatementAuditUpdateView):
 
     form_class: type[NextStatementAuditUpdateForm] = NextStatementAuditUpdateForm
     template_name: str = "audits/forms/next_twelve_week_statement_audit.html"
+    audit_round_type: WcagAudit.AuditRoundType = WcagAudit.AuditRoundType.TWELVE_WEEK
 
     def form_valid(self, form: ModelForm):
         previous_statement_audit: StatementAudit = self.object
         simplified_case: SimplifiedCase = previous_statement_audit.simplified_case
         audit_overview: AuditOverview = simplified_case.audit_overview
 
-        new_twelve_week_statement_audit: StatementAudit = (
+        new_retest_statement_audit: StatementAudit = (
             create_statement_audit_and_check_results(
                 audit_overview=audit_overview,
-                audit_round_type=StatementAudit.AuditRoundType.TWELVE_WEEK,
+                audit_round_type=self.audit_round_type,
             )
         )
         record_simplified_model_create_event(
             user=self.request.user,
-            model_object=new_twelve_week_statement_audit,
+            model_object=new_retest_statement_audit,
             simplified_case=simplified_case,
         )
 
@@ -687,63 +693,12 @@ class NextTwelveWeekStatementAuditUpdateView(StatementAuditUpdateView):
             message="Started statement retest",
         )
 
-        self.new_twelve_week_statement_audit = new_twelve_week_statement_audit
+        self.new_retest_statement_audit = new_retest_statement_audit
 
         return super().form_valid(form)
 
     def get_success_url(self) -> str:
         return reverse(
             "audits:edit-audit-retest-statement-pages",
-            kwargs={"pk": self.new_twelve_week_statement_audit.id},
+            kwargs={"pk": self.new_retest_statement_audit.id},
         )
-
-
-def start_retest(
-    request: HttpRequest, pk: int  # pylint: disable=unused-argument
-) -> HttpResponse:
-    """
-    Start audit retest; Redirect to retest metadata page
-
-    Args:
-        request (HttpRequest): Django HttpRequest
-        pk (int): Id of audit_pverview to start retest of
-
-    Returns:
-        HttpResponse: Django HttpResponse
-    """
-    audit_overview: AuditOverview = get_object_or_404(AuditOverview, id=pk)
-    simplified_case: SimplifiedCase = audit_overview.simplified_case
-
-    twelve_week_wcag_audit: WcagAudit = create_retest_wcag_audit_and_check_results(
-        audit_overview=audit_overview,
-        audit_round_type=WcagAudit.AuditRoundType.TWELVE_WEEK,
-    )
-    record_simplified_model_create_event(
-        user=request.user,
-        model_object=twelve_week_wcag_audit,
-        simplified_case=simplified_case,
-    )
-    twelve_week_statement_audit: StatementAudit = (
-        create_statement_audit_and_check_results(
-            audit_overview=audit_overview,
-            audit_round_type=StatementAudit.AuditRoundType.TWELVE_WEEK,
-        )
-    )
-    record_simplified_model_create_event(
-        user=request.user,
-        model_object=twelve_week_statement_audit,
-        simplified_case=simplified_case,
-    )
-
-    CaseEvent.objects.create(
-        simplified_case=simplified_case,
-        done_by=request.user,
-        event_type=CaseEvent.EventType.START_RETEST,
-        message="Started retest",
-    )
-    return redirect(
-        reverse(
-            "audits:edit-audit-retest-metadata",
-            kwargs={"pk": twelve_week_wcag_audit.id},
-        )
-    )

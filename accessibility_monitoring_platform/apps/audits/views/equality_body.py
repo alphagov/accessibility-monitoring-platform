@@ -1,76 +1,48 @@
-"""
-Views for audits app (called tests by users)
-"""
+"""Views for equality body-requested testing"""
 
 from typing import Any
 
-from django.core.files.uploadedfile import InMemoryUploadedFile
-from django.db.models.query import QuerySet
-from django.forms import Form
-from django.forms.models import ModelForm
-from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
-from django.views.generic.edit import UpdateView
 
-from ...cases.models import CaseFile
-from ...common.mark_deleted_util import mark_object_as_deleted
-from ...common.models import Boolean
 from ...common.sitemap import PlatformPage, get_platform_page_by_url_name
-from ...common.utils import list_to_dictionary_of_lists
-from ...common.views import NextPlatformPageMixin
 from ...simplified.models import SimplifiedCase
 from ...simplified.utils import (
     record_simplified_model_create_event,
     record_simplified_model_update_event,
 )
 from ..forms import (
-    EqualityBodyRetestCustomStatementCheckResultFormset,
-    EqualityBodyRetestCustomStatementCheckResultFormsetOneExtra,
-    EqualityBodyRetestStatementCheckResultFormset,
-    EqualityBodyRetestStatementOverviewUpdateForm,
-    EqualityBodyWcagPageRetestUpdateForm,
-    RetestComparisonUpdateForm,
-    RetestComplianceUpdateForm,
-    RetestDisproportionateBurdenUpdateForm,
-    RetestStatementAuditAddStatementPageUpdateForm,
-    RetestStatementBackupUpdateForm,
-    RetestStatementComplianceUpdateForm,
-    RetestStatementCustomUpdateForm,
-    RetestStatementDecisionUpdateForm,
-    RetestStatementDisproportionateUpdateForm,
-    RetestStatementFeedbackUpdateForm,
-    RetestStatementNonAccessibleUpdateForm,
-    RetestStatementPreparationUpdateForm,
-    RetestStatementResultsUpdateForm,
-    RetestStatementWebsiteUpdateForm,
-    StatementBackupForm,
-    WcagAuditRetestUpdateForm,
-    WcagCheckResultRetestFormset,
+    EqualityBodyDisproportionateBurdenUpdateForm,
+    StatementCheckResultRetestFormset,
+    WcagAuditRetestMetadataUpdateForm,
+    WcagAuditRetestPagesUpdateForm,
 )
 from ..models import (
-    AuditOverview,
     CustomStatementCheckResult,
     StatementAudit,
-    StatementCheck,
-    StatementCheckResult,
+    StatementPage,
     WcagAudit,
-    WcagCheckResultRetest,
-    WcagPageInitial,
     WcagPageRetest,
 )
 from ..utils import (
-    add_to_wcag_check_result_restest_notes_history,
-    build_equality_body_retest_context_data,
     create_statement_audit_and_check_results,
     create_wcag_check_result_retests_for_wcag_audit,
     get_next_platform_page_equality_body,
 )
-from .base import (
-    AddStatementLinkUpdateView,
-    DeleteStatementPageUpdateView,
-    StatementAuditUpdateView,
-    StatementBackupMixin,
+from .base import AddStatementLinkUpdateView, DeleteStatementPageUpdateView
+from .twelve_week import (
+    NextTwelveWeekStatementAuditUpdateView,
+    NextTwelveWeekWcagAuditUpdateView,
+    TwelveWeekDisproportionateBurdenUpdateView,
+    TwelveWeekRetestCustomStatementIssueConfirmDeleteTemplateView,
+    TwelveWeekRetestCustomStatementIssueCreateView,
+    TwelveWeekRetestCustomStatementIssueListFormView,
+    TwelveWeekRetestCustomStatementIssueUpdateView,
+    TwelveWeekStatementAuditOverviewUpdateView,
+    WcagAuditTwelveWeekRetestMetadataUpdateView,
+    WcagAuditTwelveWeekRetestPagesView,
+    WcagPageRetestCheckResultsUpdateView,
 )
 
 
@@ -104,57 +76,40 @@ def create_equality_body_retest(request: HttpRequest, case_id: int) -> HttpRespo
         simplified_case=simplified_case,
     )
     return redirect(
-        reverse("audits:retest-metadata-update", kwargs={"pk": wcag_audit.id})
+        reverse(
+            "audits:edit-equality-body-retest-metadata", kwargs={"pk": wcag_audit.id}
+        )
     )
 
 
-class EqualityBodyRetestWcagAuditUpdateView(NextPlatformPageMixin, UpdateView):
+class WcagAuditEqualityBodyRetestMetadataUpdateView(
+    WcagAuditTwelveWeekRetestMetadataUpdateView
+):
 
-    model: type[WcagAudit] = WcagAudit
-    context_object_name: str = "wcag_audit"
+    form_class: type[WcagAuditRetestMetadataUpdateForm] = (
+        WcagAuditRetestMetadataUpdateForm
+    )
+    template_name: str = "audits/forms/retest_metadata.html"
 
-    def get_context_data(self, **kwargs: dict[str, Any]) -> dict[str, Any]:
-        """Populate context data for template rendering"""
-        context: dict[str, Any] = super().get_context_data(**kwargs)
+    def get_next_platform_page(self):
         wcag_audit: WcagAudit = self.object
-        context.update(build_equality_body_retest_context_data(wcag_audit=wcag_audit))
-        return context
-
-    def form_valid(self, form: ModelForm) -> HttpResponseRedirect:
-        """Add record event on change"""
-        if form.changed_data:
-            self.object: WcagAudit = form.save(commit=False)
-            record_simplified_model_update_event(
-                user=self.request.user,
-                model_object=self.object,
-                simplified_case=self.object.simplified_case,
-            )
-        return super().form_valid(form)
+        return get_platform_page_by_url_name(
+            url_name="audits:edit-equality-body-retest-pages", instance=wcag_audit
+        )
 
 
-class EqualityBodyRetestMetadataUpdateView(EqualityBodyRetestWcagAuditUpdateView):
-    """
-    View to update a equality body retest metadata
-    """
+class WcagAuditEqualityBodyRetestPagesView(WcagAuditTwelveWeekRetestPagesView):
 
-    form_class: type[WcagAuditRetestUpdateForm] = WcagAuditRetestUpdateForm
-    template_name: str = "audits/forms/equality_body_retest_metadata_update.html"
+    form_class: type[WcagAuditRetestPagesUpdateForm] = WcagAuditRetestPagesUpdateForm
 
-    def get_next_platform_page(self) -> PlatformPage:
-        return get_next_platform_page_equality_body(wcag_audit=self.object)
+    def get_next_platform_page(self):
+        wcag_audit: WcagAudit = self.object
+        return get_next_platform_page_equality_body(wcag_audit=wcag_audit)
 
 
-class EqualityBodyWcagPageRetestChecksFormView(NextPlatformPageMixin, UpdateView):
-    """
-    View to update check results for a page in a retest requested by an equality body
-    """
-
-    model: type[WcagPageRetest] = WcagPageRetest
-    form_class: type[EqualityBodyWcagPageRetestUpdateForm] = (
-        EqualityBodyWcagPageRetestUpdateForm
-    )
-    template_name: str = "audits/forms/equality_body_retest_page_checks.html"
-    context_object_name: str = "wcag_page_retest"
+class WcagPageEqualityBodyRetestCheckResultsUpdateView(
+    WcagPageRetestCheckResultsUpdateView
+):
 
     def get_next_platform_page(self):
         wcag_page_retest: WcagPageRetest = self.object
@@ -162,543 +117,169 @@ class EqualityBodyWcagPageRetestChecksFormView(NextPlatformPageMixin, UpdateView
             wcag_audit=wcag_page_retest.wcag_audit, current_page=wcag_page_retest
         )
 
-    def get_context_data(self, **kwargs: dict[str, Any]) -> dict[str, Any]:
-        """Populate context data for template rendering"""
-        context: dict[str, Any] = super().get_context_data(**kwargs)
-        wcag_page_retest: WcagPageRetest = self.object
-        wcag_audit: WcagAudit = wcag_page_retest.wcag_audit
-        audit_overview: AuditOverview = wcag_audit.simplified_case.audit_overview
 
-        context["initial_wcag_audit"] = audit_overview.initial_wcag_audit
-        context["last_twelve_week_wcag_audit"] = (
-            audit_overview.last_twelve_week_wcag_audit
-        )
-        context["wcag_audit"] = wcag_audit
-        context["statement_audit"] = audit_overview.last_statement_audit
+class NextEqualityBodyWcagAuditUpdateView(NextTwelveWeekWcagAuditUpdateView):
+    template_name: str = "audits/forms/next_equality_body_wcag_audit.html"
+    audit_round_type: WcagAudit.AuditRoundType = WcagAudit.AuditRoundType.EQUALITY_BODY
 
-        if self.request.POST:
-            retest_check_results_formset: WcagCheckResultRetestFormset = (
-                WcagCheckResultRetestFormset(self.request.POST)
-            )
-        else:
-            retest_check_results_formset: WcagCheckResultRetestFormset = (
-                WcagCheckResultRetestFormset(
-                    queryset=wcag_page_retest.wcag_check_result_retests
-                )
-            )
-
-        context["retest_check_results_formset"] = retest_check_results_formset
-
-        return context
-
-    def form_valid(self, form: ModelForm):
-        """Process contents of valid form"""
-        context: dict[str, Any] = self.get_context_data()
-        if form.changed_data:
-            wcag_page_retest: WcagPageRetest = form.save(commit=False)
-            if form.cleaned_data["page_missing_date"]:
-                wcag_page_initial: WcagPageInitial = wcag_page_retest.wcag_page_initial
-                wcag_page_initial.not_found = Boolean.YES
-                record_simplified_model_update_event(
-                    user=self.request.user,
-                    model_object=wcag_page_initial,
-                    simplified_case=wcag_page_initial.wcag_audit.simplified_case,
-                )
-                wcag_page_initial.save()
-            record_simplified_model_update_event(
-                user=self.request.user,
-                model_object=wcag_page_retest,
-                simplified_case=wcag_page_retest.wcag_audit.simplified_case,
-            )
-
-        retest_check_results_formset: WcagCheckResultRetestFormset = context[
-            "retest_check_results_formset"
-        ]
-        if retest_check_results_formset.is_valid():
-            for retest_check_result_form in retest_check_results_formset.forms:
-                if retest_check_result_form.changed_data:
-                    wcag_check_result_retest: WcagCheckResultRetest = (
-                        retest_check_result_form.save(commit=False)
-                    )
-                    add_to_wcag_check_result_restest_notes_history(
-                        wcag_check_result_retest=wcag_check_result_retest,
-                        user=self.request.user,
-                    )
-                    record_simplified_model_update_event(
-                        user=self.request.user,
-                        model_object=wcag_check_result_retest,
-                        simplified_case=wcag_check_result_retest.wcag_audit.simplified_case,
-                    )
-                    wcag_check_result_retest.save()
-        else:
-            return super().form_invalid(form)
-
-        return super().form_valid(form)
-
-
-class RetestComparisonUpdateView(EqualityBodyRetestWcagAuditUpdateView):
-
-    form_class: type[RetestComparisonUpdateForm] = RetestComparisonUpdateForm
-    template_name: str = "audits/forms/equality_body_retest_comparison_update.html"
-
-    def get_context_data(self, **kwargs: dict[str, Any]) -> dict[str, Any]:
-        """Populate context data for template rendering"""
-        context: dict[str, Any] = super().get_context_data(**kwargs)
-        wcag_audit: WcagAudit = self.object
-
-        hide_fixed = "hide-fixed" in self.request.GET
-        context["hide_fixed"] = hide_fixed
-
-        retest_check_results: QuerySet[WcagCheckResultRetest] = (
-            wcag_audit.unfixed_wcag_check_result_retests
-            if hide_fixed
-            else wcag_audit.wcag_check_result_retests
-        )
-
-        view_url_param: str | None = self.request.GET.get("view")
-        show_failures_by_wcag: bool = view_url_param == "WCAG view"
-        context["show_failures_by_wcag"] = show_failures_by_wcag
-
-        if show_failures_by_wcag:
-            context["audit_failures_by_wcag"] = list_to_dictionary_of_lists(
-                items=retest_check_results, group_by_attr="wcag_definition"
-            )
-
-        context["missing_pages"] = wcag_audit.missing_wcag_page_retests
-
-        return context
-
-    def form_valid(self, form: ModelForm) -> HttpResponseRedirect:
-        """Add record event on change"""
-        if form.changed_data:
-            self.object: WcagAudit = form.save(commit=False)
-
-            record_simplified_model_update_event(
-                user=self.request.user,
-                model_object=self.object,
-                simplified_case=self.object.simplified_case,
-            )
-        return super().form_valid(form)
-
-
-class RetestComplianceUpdateView(EqualityBodyRetestWcagAuditUpdateView):
-    """
-    View to update a equality body retest compliance
-    """
-
-    form_class: type[RetestComplianceUpdateForm] = RetestComplianceUpdateForm
-    template_name: str = "audits/forms/equality_body_retest_compliance_update.html"
-
-    def get_next_platform_page(self) -> PlatformPage:
-        wcag_audit: WcagAudit = self.object
-        return get_platform_page_by_url_name(
-            url_name="audits:edit-equality-body-statement-pages",
-            instance=wcag_audit.simplified_case.audit_overview.last_statement_audit,
+    def get_success_url(self) -> str:
+        return reverse(
+            "audits:edit-equality-body-retest-metadata",
+            kwargs={"pk": self.new_retest_wcag_audit.id},
         )
 
 
-class EqualityBodyRetestStatementAuditUpdateView(StatementAuditUpdateView):
-
-    def get_context_data(self, **kwargs: dict[str, Any]) -> dict[str, Any]:
-        """Populate context data for template rendering"""
-        context: dict[str, Any] = super().get_context_data(**kwargs)
-        statement_audit: StatementAudit = self.object
-        context.update(
-            build_equality_body_retest_context_data(statement_audit=statement_audit)
-        )
-        return context
+class EqualityBodyAddStatementPageUpdateView(AddStatementLinkUpdateView):
+    template_name: str = "audits/forms/equality_body_add_statement_link.html"
 
 
-class RetestAddStatementPageUpdateView(
-    EqualityBodyRetestStatementAuditUpdateView, AddStatementLinkUpdateView
-):
-    """
-    View to add statement link in equality body-requested retest
-    """
-
-    form_class: type[RetestStatementAuditAddStatementPageUpdateForm] = (
-        RetestStatementAuditAddStatementPageUpdateForm
-    )
-    template_name: str = "audits/forms/equality_body_retest_add_statement_link.html"
-
-
-class RetestDeleteStatementPageUpdateView(DeleteStatementPageUpdateView):
-    """View to delete statement link in equality body-requested retest"""
-
-    template_name: str = "audits/forms/equality_body_retest_statement_page_delete.html"
-
-    def get_context_data(self, **kwargs) -> dict[str, Any]:
-        """Add retest to context"""
-        context: dict[str, Any] = super().get_context_data(**kwargs)
-        statement_audit: StatementAudit = get_object_or_404(
-            StatementAudit, id=self.kwargs.get("statement_audit_id")
-        )
-        context.update(
-            build_equality_body_retest_context_data(statement_audit=statement_audit)
-        )
-        return context
+class EqualityBodyDeleteStatementPageUpdateView(DeleteStatementPageUpdateView):
+    template_name: str = "audits/forms/equality_body_statement_page_delete.html"
 
     def get_success_url(self) -> str:
         """Return to the list of statement links"""
-        statement_audit: StatementAudit = get_object_or_404(
-            StatementAudit, id=self.kwargs.get("statement_audit_id")
-        )
+        statement_page: StatementPage = self.object
         return reverse(
-            "audits:edit-equality-body-statement-pages",
-            kwargs={"pk": statement_audit.id},
+            "audits:edit-equality-body-retest-statement-pages",
+            kwargs={
+                "pk": statement_page.audit_overview.last_equality_body_statement_audit.id
+            },
         )
 
 
-class RetestStatementBackupUpdateView(
-    StatementBackupMixin, EqualityBodyRetestStatementAuditUpdateView
+class EqualityBodyStatementAuditOverviewUpdateView(
+    TwelveWeekStatementAuditOverviewUpdateView
 ):
-    """View to add statement backup in equality body-requested retest"""
-
-    form_class: type[RetestStatementBackupUpdateForm] = RetestStatementBackupUpdateForm
-    template_name: str = "audits/forms/equality_body_retest_statement_backup.html"
-
-    def post(
-        self, request: HttpRequest, *args: tuple[str], **kwargs: dict[str, Any]
-    ) -> HttpResponseRedirect | HttpResponse:
-        """Populate two forms from post request"""
-        self.object: StatementAudit = self.get_object()
-        form: Form = self.form_class(request.POST, instance=self.object)
-        statement_backup_form: StatementBackupForm = StatementBackupForm(
-            self.request.POST, self.request.FILES
-        )
-        if form.is_valid() and statement_backup_form.is_valid():
-            form.save()
-            retest: StatementAudit = self.object
-            uploaded_file: InMemoryUploadedFile | None = (
-                statement_backup_form.cleaned_data.get("file_to_upload")
-            )
-            if uploaded_file is not None:
-                self.case_file_upload(
-                    uploaded_file=uploaded_file,
-                    user=self.request.user,
-                    base_case=retest.simplified_case,
-                    file_type=CaseFile.Type.STATEMENT,
-                )
-            return HttpResponseRedirect(self.get_success_url())
-        else:
-            return self.render_to_response(
-                self.get_context_data(
-                    form=form,
-                    statement_backup_form=statement_backup_form,
-                )
-            )
-
-
-class EqualityBodyRetestStatementCheckingView(StatementAuditUpdateView):
-    """
-    View to do statement checks as part of an equality body-requested retest
-    """
-
-    def get_context_data(self, **kwargs: dict[str, Any]) -> dict[str, Any]:
-        """Populate context data for template rendering"""
-        context: dict[str, Any] = super().get_context_data(**kwargs)
-        statement_audit: StatementAudit = self.object
-
-        if self.request.POST:
-            retest_statement_check_results_formset: (
-                EqualityBodyRetestStatementCheckResultFormset
-            ) = EqualityBodyRetestStatementCheckResultFormset(self.request.POST)
-        else:
-            retest_statement_check_results_formset: (
-                EqualityBodyRetestStatementCheckResultFormset
-            ) = EqualityBodyRetestStatementCheckResultFormset(
-                queryset=StatementCheckResult.objects.filter(
-                    statement_audit=statement_audit, type=self.statement_check_type
-                )
-            )
-
-        context["retest_statement_check_results_formset"] = (
-            retest_statement_check_results_formset
-        )
-
-        context.update(
-            build_equality_body_retest_context_data(statement_audit=statement_audit)
-        )
-
-        return context
-
-    def form_valid(self, form: ModelForm):
-        """Process contents of valid form"""
-        context: dict[str, Any] = self.get_context_data()
-        statement_audit: StatementAudit = self.object
-        retest_statement_check_results_formset: (
-            EqualityBodyRetestStatementCheckResultFormset
-        ) = context["retest_statement_check_results_formset"]
-        if retest_statement_check_results_formset.is_valid():
-            for (
-                retest_statement_check_results_form
-            ) in retest_statement_check_results_formset.forms:
-                statement_check_result_round: StatementCheckResult = (
-                    retest_statement_check_results_form.save(commit=False)
-                )
-                record_simplified_model_update_event(
-                    user=self.request.user,
-                    model_object=statement_check_result_round,
-                    simplified_case=statement_audit.simplified_case,
-                )
-                statement_check_result_round.save()
-        else:
-            return super().form_invalid(form)
-
-        return super().form_valid(form)
-
-
-class RetestStatementOverviewFormView(EqualityBodyRetestStatementCheckingView):
-    """
-    View to update statement overview check results retest
-    """
-
-    form_class: type[EqualityBodyRetestStatementOverviewUpdateForm] = (
-        EqualityBodyRetestStatementOverviewUpdateForm
-    )
-    template_name: str = (
-        "audits/statement_checks/equality_body_retest_statement_overview.html"
-    )
-    statement_check_type: str = StatementCheck.Type.OVERVIEW
 
     def get_next_platform_page(self) -> PlatformPage:
         statement_audit: StatementAudit = self.object
         if statement_audit.all_overview_statement_checks_have_passed:
             return get_platform_page_by_url_name(
-                url_name="audits:edit-equality-body-statement-website",
+                url_name="audits:edit-equality-body-retest-statement-website",
                 instance=statement_audit,
             )
         return get_platform_page_by_url_name(
-            url_name="audits:edit-equality-body-statement-results",
+            url_name="audits:edit-equality-body-retest-statement-custom",
             instance=statement_audit,
         )
 
     def get_context_data(self, **kwargs: dict[str, Any]) -> dict[str, Any]:
-        """Populate context data for template rendering"""
         context: dict[str, Any] = super().get_context_data(**kwargs)
+        statement_check_results_formset: StatementCheckResultRetestFormset = context[
+            "statement_check_results_formset"
+        ]
+        for form in statement_check_results_formset.forms:
+            form.fields["public_comment"].label = "Latest email comment"
+
         statement_audit: StatementAudit = self.object
         context["next_platform_pages"] = [
             get_platform_page_by_url_name(
-                url_name="audits:edit-equality-body-statement-website",
+                url_name="audits:edit-equality-body-retest-statement-website",
                 instance=statement_audit,
             ),
             get_platform_page_by_url_name(
-                url_name="audits:edit-equality-body-statement-results",
+                url_name="audits:edit-equality-body-retest-statement-custom",
                 instance=statement_audit,
             ),
         ]
         return context
 
 
-class RetestStatementWebsiteFormView(EqualityBodyRetestStatementCheckingView):
-    """
-    View to update statement information check results retest
-    """
-
-    form_class: type[RetestStatementWebsiteUpdateForm] = (
-        RetestStatementWebsiteUpdateForm
-    )
+class EqualityBodyRetestCustomStatementIssueFormView(
+    TwelveWeekRetestCustomStatementIssueListFormView
+):
     template_name: str = (
-        "audits/statement_checks/equality_body_retest_statement_website.html"
+        "audits/statement_checks/custom_statement_issue_equality_body_list.html"
     )
-    statement_check_type: str = StatementCheck.Type.WEBSITE
 
 
-class RetestStatementComplianceFormView(EqualityBodyRetestStatementCheckingView):
-    """
-    View to update statement compliance check results retest
-    """
-
-    form_class: type[RetestStatementComplianceUpdateForm] = (
-        RetestStatementComplianceUpdateForm
-    )
+class EqualityBodyRetestCustomStatementIssueUpdateView(
+    TwelveWeekRetestCustomStatementIssueUpdateView
+):
     template_name: str = (
-        "audits/statement_checks/equality_body_retest_statement_compliance.html"
+        "audits/statement_checks/custom_statement_issue_equality_body_update.html"
     )
-    statement_check_type: str = StatementCheck.Type.COMPLIANCE
-
-
-class RetestStatementNonAccessibleFormView(EqualityBodyRetestStatementCheckingView):
-    """
-    View to update statement non-accessible check results retest
-    """
-
-    form_class: type[RetestStatementNonAccessibleUpdateForm] = (
-        RetestStatementNonAccessibleUpdateForm
-    )
-    template_name: str = (
-        "audits/statement_checks/equality_body_retest_statement_non_accessible.html"
-    )
-    statement_check_type: str = StatementCheck.Type.NON_ACCESSIBLE
-
-
-class RetestStatementPreparationFormView(EqualityBodyRetestStatementCheckingView):
-    """
-    View to update statement preparation check results retest
-    """
-
-    form_class: type[RetestStatementPreparationUpdateForm] = (
-        RetestStatementPreparationUpdateForm
-    )
-    template_name: str = (
-        "audits/statement_checks/equality_body_retest_statement_preparation.html"
-    )
-    statement_check_type: str = StatementCheck.Type.PREPARATION
-
-
-class RetestStatementFeedbackFormView(EqualityBodyRetestStatementCheckingView):
-    """
-    View to update statement feedback check results retest
-    """
-
-    form_class: type[RetestStatementFeedbackUpdateForm] = (
-        RetestStatementFeedbackUpdateForm
-    )
-    template_name: str = (
-        "audits/statement_checks/equality_body_retest_statement_feedback.html"
-    )
-    statement_check_type: str = StatementCheck.Type.FEEDBACK
-
-
-class RetestStatementDisproportionateFormView(EqualityBodyRetestStatementCheckingView):
-    """
-    View to update statement disproportionate burden check results retest
-    """
-
-    form_class: type[RetestStatementDisproportionateUpdateForm] = (
-        RetestStatementDisproportionateUpdateForm
-    )
-    template_name: str = (
-        "audits/statement_checks/equality_body_retest_statement_disproportionate.html"
-    )
-    statement_check_type: str = StatementCheck.Type.DISPROPORTIONATE
-
-
-class RetestCustomStatementCheckResultFormView(StatementAuditUpdateView):
-    """
-    View to update statement custom check results retest
-    """
-
-    form_class: type[RetestStatementCustomUpdateForm] = RetestStatementCustomUpdateForm
-    template_name: str = (
-        "audits/statement_checks/equality_body_retest_statement_custom.html"
-    )
-
-    def get_context_data(self, **kwargs: dict[str, Any]) -> dict[str, Any]:
-        """Get context data for template rendering"""
-        context: dict[str, Any] = super().get_context_data(**kwargs)
-        statement_audit: StatementAudit = self.object
-        if self.request.POST:
-            retest_statement_check_results_formset = (
-                EqualityBodyRetestCustomStatementCheckResultFormset(self.request.POST)
-            )
-        else:
-            retest_statement_check_results: QuerySet[CustomStatementCheckResult] = (
-                statement_audit.simplified_case.audit_overview.custom_statement_check_results
-            )
-            if "add_custom" in self.request.GET:
-                retest_statement_check_results_formset = (
-                    EqualityBodyRetestCustomStatementCheckResultFormsetOneExtra(
-                        queryset=retest_statement_check_results
-                    )
-                )
-            else:
-                retest_statement_check_results_formset = (
-                    EqualityBodyRetestCustomStatementCheckResultFormset(
-                        queryset=retest_statement_check_results
-                    )
-                )
-        context["retest_statement_check_results_formset"] = (
-            retest_statement_check_results_formset
-        )
-        context.update(
-            build_equality_body_retest_context_data(statement_audit=statement_audit)
-        )
-        return context
-
-    def form_valid(self, form: ModelForm):
-        """Process contents of valid form"""
-        context: dict[str, Any] = self.get_context_data()
-        statement_check_results_formset = context[
-            "retest_statement_check_results_formset"
-        ]
-        statement_audit: StatementAudit = form.save(commit=False)
-        if statement_check_results_formset.is_valid():
-            custom_statement_check_results: list[CustomStatementCheckResult] = (
-                statement_check_results_formset.save(commit=False)
-            )
-            for custom_statement_check_result in custom_statement_check_results:
-                if not custom_statement_check_result.id:
-                    custom_statement_check_result.statement_audit = statement_audit
-                    custom_statement_check_result.simplified_case = (
-                        statement_audit.simplified_case
-                    )
-                    custom_statement_check_result.save()
-                    record_simplified_model_create_event(
-                        user=self.request.user,
-                        model_object=custom_statement_check_result,
-                        simplified_case=statement_audit.simplified_case,
-                    )
-                else:
-                    record_simplified_model_update_event(
-                        user=self.request.user,
-                        model_object=custom_statement_check_result,
-                        simplified_case=statement_audit.simplified_case,
-                    )
-                    custom_statement_check_result.save()
-        else:
-            return super().form_invalid(form)
-        mark_object_as_deleted(
-            request=self.request,
-            delete_button_prefix="remove_custom_",
-            object_to_delete_model=CustomStatementCheckResult,
-        )
-        return super().form_valid(form)
 
     def get_success_url(self) -> str:
-        """Detect the submit button used and act accordingly"""
-        if "add_custom" in self.request.POST:
-            statement_audit: StatementAudit = self.object
-            current_url: str = reverse(
-                "audits:edit-equality-body-statement-custom",
-                kwargs={"pk": statement_audit.id},
-            )
-            return f"{current_url}?add_custom=true#custom-None"
-        return super().get_success_url()
+        """Return to the list of custom issues"""
+        custom_issue: CustomStatementCheckResult = self.object
+        url: str = reverse(
+            "audits:edit-equality-body-retest-statement-custom",
+            kwargs={
+                "pk": custom_issue.simplified_case.audit_overview.last_equality_body_statement_audit.id
+            },
+        )
+        return f"{url}#{custom_issue.issue_identifier}"
 
 
-class RetestStatementResultsUpdateView(EqualityBodyRetestStatementAuditUpdateView):
-    """
-    View to show results of statement content checks
-    """
-
-    form_class: type[RetestStatementResultsUpdateForm] = (
-        RetestStatementResultsUpdateForm
-    )
-    template_name: str = "audits/forms/equality_body_retest_statement_results.html"
-
-
-class RetestDisproportionateBurdenUpdateView(
-    EqualityBodyRetestStatementAuditUpdateView
+class EqualityBodyRetestCustomStatementIssueCreateView(
+    TwelveWeekRetestCustomStatementIssueCreateView
 ):
-    """
-    View to update equality body-requested retest disproportionate burden fields
-    """
+    template_name: str = "audits/forms/custom_statement_issue_equality_body_create.html"
 
-    form_class: type[RetestDisproportionateBurdenUpdateForm] = (
-        RetestDisproportionateBurdenUpdateForm
-    )
+    def get_success_url(self) -> str:
+        """Return to the list of custom issues"""
+        custom_issue: CustomStatementCheckResult = self.object
+        record_simplified_model_create_event(
+            user=self.request.user,
+            model_object=custom_issue,
+            simplified_case=custom_issue.simplified_case,
+        )
+        url: str = reverse(
+            "audits:edit-equality-body-retest-statement-custom",
+            kwargs={
+                "pk": custom_issue.simplified_case.audit_overview.last_equality_body_statement_audit.id
+            },
+        )
+        return f"{url}#{custom_issue.issue_identifier}"
+
+
+class EqualityBodyRetestCustomStatementIssueConfirmDeleteTemplateView(
+    TwelveWeekRetestCustomStatementIssueConfirmDeleteTemplateView
+):
     template_name: str = (
-        "audits/forms/equality_body_retest_disproportionate_burden.html"
+        "audits/statement_checks/custom_statement_issue_equality_body_confirm_delete.html"
     )
 
 
-class RetestStatementDecisionUpdateView(EqualityBodyRetestStatementAuditUpdateView):
-    """
-    View to update equality body-requested retest statement decsion
-    """
-
-    form_class: type[RetestStatementDecisionUpdateForm] = (
-        RetestStatementDecisionUpdateForm
+def custom_statement_issue_delete_equality_body(
+    request: HttpRequest, pk: int
+) -> HttpResponse:
+    if request.method == "POST":
+        custom_issue: CustomStatementCheckResult = get_object_or_404(
+            CustomStatementCheckResult, id=pk
+        )
+        custom_issue.is_deleted = True
+        record_simplified_model_update_event(
+            user=request.user,
+            model_object=custom_issue,
+            simplified_case=custom_issue.statement_audit.simplified_case,
+        )
+        custom_issue.save()
+    return redirect(
+        reverse(
+            "audits:edit-equality-body-retest-statement-custom",
+            kwargs={"pk": custom_issue.statement_audit.id},
+        )
     )
-    template_name: str = "audits/forms/equality_body_retest_statement_decision.html"
+
+
+class EqualityBodyDisproportionateBurdenUpdateView(
+    TwelveWeekDisproportionateBurdenUpdateView
+):
+
+    form_class: type[EqualityBodyDisproportionateBurdenUpdateForm] = (
+        EqualityBodyDisproportionateBurdenUpdateForm
+    )
+
+
+class NextEqualityBodyStatementAuditUpdateView(NextTwelveWeekStatementAuditUpdateView):
+
+    template_name: str = "audits/forms/next_equality_body_statement_audit.html"
+    audit_round_type: WcagAudit.AuditRoundType = WcagAudit.AuditRoundType.EQUALITY_BODY
+
+    def get_success_url(self) -> str:
+        return reverse(
+            "audits:edit-equality-body-retest-statement-pages",
+            kwargs={"pk": self.new_retest_statement_audit.id},
+        )

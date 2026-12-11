@@ -26,7 +26,6 @@ from ..forms import (
     CustomStatementCheckResultCreateUpdateForm,
     StatementAuditComplianceUpdateForm,
     StatementAuditInitialDisproportionateBurdenUpdateForm,
-    StatementAuditStatementBackupUpdateForm,
     StatementAuditStatementComplianceUpdateForm,
     StatementAuditStatementCustomUpdateForm,
     StatementAuditStatementDisproportionateUpdateForm,
@@ -71,7 +70,6 @@ from .base import (
     AuditSummaryFirstMixin,
     DeleteStatementPageUpdateView,
     StatementAuditUpdateView,
-    StatementBackupUpdateView,
     WcagAuditUpdateView,
 )
 
@@ -382,6 +380,14 @@ class WcagAuditComplianceInitialUpdateView(WcagAuditUpdateView):
     form_class: type[WcagAuditComplianceUpdateForm] = WcagAuditComplianceUpdateForm
     template_name: str = "common/case_form.html"
 
+    def get_next_platform_page(self) -> PlatformPage:
+        statement_audit: StatementAudit = (
+            self.object.simplified_case.audit_overview.initial_statement_audit
+        )
+        return get_platform_page_by_url_name(
+            url_name="audits:edit-statement-pages", instance=statement_audit
+        )
+
 
 class InitialAddStatementPageUpdateView(AddStatementLinkUpdateView):
     """View to add statement link in initial test"""
@@ -404,17 +410,6 @@ class InitialDeleteStatementPageUpdateView(DeleteStatementPageUpdateView):
             "audits:edit-statement-pages",
             kwargs={"pk": statement_page.audit_overview.initial_statement_audit.id},
         )
-
-
-class InitialStatementBackupUpdateView(StatementBackupUpdateView):
-    """
-    View to backup statement pages in initial test
-    """
-
-    form_class: type[StatementAuditStatementBackupUpdateForm] = (
-        StatementAuditStatementBackupUpdateForm
-    )
-    template_name: str = "audits/forms/initial_statement_backup.html"
 
 
 class StatementCheckResultFormsetView(StatementAuditUpdateView):
