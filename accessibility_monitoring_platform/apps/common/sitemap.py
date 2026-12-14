@@ -670,10 +670,12 @@ class CaseEmailTemplatePreviewPlatformPage(PlatformPage):
 
 
 class WcagAuditTwelveWeekRetestPagesPlatformPage(WcagAuditPlatformPage):
+    audit_overview_instance_attr = "last_twelve_week_wcag_audit"
+
     def populate_from_case(self, case: AnyCaseType):
         if hasattr(case, "audit_overview") and case.audit_overview is not None:
-            wcag_audit: WcagAudit | None = (
-                case.audit_overview.last_twelve_week_wcag_audit
+            wcag_audit: WcagAudit | None = getattr(
+                case.audit_overview, self.audit_overview_instance_attr
             )
             if wcag_audit is not None:
                 self.set_instance(instance=wcag_audit)
@@ -686,76 +688,10 @@ class WcagAuditTwelveWeekRetestPagesPlatformPage(WcagAuditPlatformPage):
                     self.subpages = bound_subpages
 
 
-class WcagAuditEqualityBodyRetestPagesPlatformPage(WcagAuditPlatformPage):
-    def populate_from_case(self, case: AnyCaseType):
-        if hasattr(case, "audit_overview") and case.audit_overview is not None:
-            wcag_audit: WcagAudit | None = (
-                case.audit_overview.last_equality_body_wcag_audit
-            )
-            if wcag_audit is not None:
-                self.set_instance(instance=wcag_audit)
-                if self.subpages is not None:
-                    bound_subpages: list[PlatformPage] = []
-                    for page in wcag_audit.wcag_page_retests:
-                        bound_subpages += populate_subpages_with_instance(
-                            platform_page=self, instance=page
-                        )
-                    self.subpages = bound_subpages
-
-
-class EqualityBodyRetestWcagPlatformPage(PlatformPage):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.instance_class: type[models.Model] = WcagAudit
-        if self.url_kwarg_key is None:
-            self.url_kwarg_key: str = "pk"
-
-    @property
-    def show(self):
-        return False
-
-    def set_instance(self, instance: models.Model | None):
-        if isinstance(instance, self.instance_class):
-            self.instance = instance
-
-    def get_case(self) -> SimplifiedCase | None:
-        if self.instance is not None:
-            return self.instance.simplified_case
-
-
-class EqualityBodyRetestStatementPlatformPage(EqualityBodyRetestWcagPlatformPage):
-    def __init__(self, **kwargs):
-        super().__init__(**kwargs)
-        self.instance_class: type[models.Model] = StatementAudit
-        if self.url_kwarg_key is None:
-            self.url_kwarg_key: str = "pk"
-
-
-class EqualityBodyRetestPagesPlatformPage(EqualityBodyRetestWcagPlatformPage):
-    def populate_subpage_instances(self):
-        if self.subpages is not None and self.instance is not None:
-            bound_subpages: list[PlatformPage] = []
-            for wcag_page_retest in self.instance.wcag_page_retests:
-                bound_subpages += populate_subpages_with_instance(
-                    platform_page=self, instance=wcag_page_retest
-                )
-            self.subpages = bound_subpages
-
-
-class EqualityBodyRetestStatementLinksPlatformPage(EqualityBodyRetestWcagPlatformPage):
-    def populate_subpage_instances(self):
-        if self.subpages is not None and self.instance is not None:
-            bound_subpages: list[PlatformPage] = []
-            if self.instance.simplified_case.audit_overview is not None:
-                for (
-                    statement_page
-                ) in (
-                    self.instance.simplified_case.audit_overview.unique_statement_page_urls
-                ):
-                    bound_subpages += populate_subpages_with_instance(
-                        platform_page=self, instance=statement_page
-                    )
-            self.subpages = bound_subpages
+class WcagAuditEqualityBodyRetestPagesPlatformPage(
+    WcagAuditTwelveWeekRetestPagesPlatformPage
+):
+    audit_overview_instance_attr = "last_equality_body_wcag_audit"
 
 
 class DocumentPlatformPage(PlatformPage):
@@ -879,10 +815,6 @@ class SimplifiedCasePlatformPageGroup(BaseCasePlatformPageGroup):
                 logger.warning("Case not set for %s", self.name)
             return self.name
         return self.name.format(case=self.case)
-
-    def populate_from_case(self, case: SimplifiedCase | DetailedCase | MobileCase):
-        self.case = case
-        super().populate_from_case(case=case)
 
 
 class DetailedCasePlatformPageGroup(BaseCasePlatformPageGroup):

@@ -37,7 +37,6 @@ from ..sitemap import (
     CaseContactsPlatformPage,
     DetailedCasePlatformPage,
     DetailedCasePlatformPageGroup,
-    EqualityBodyRetestWcagPlatformPage,
     ExportPlatformPage,
     MobileCasePlatformPage,
     MobileCasePlatformPageGroup,
@@ -590,16 +589,6 @@ def test_audit_retest_pages_platform_page():
         audit_retest_pages_platform_page.subpages[5].get_name()
         == "Accessibility statement page retest"
     )
-
-
-def test_equality_body_retest_platform_page():
-    """Test EqualityBodyRetestPlatformPage"""
-    equality_body_retest_platform_page: EqualityBodyRetestWcagPlatformPage = (
-        EqualityBodyRetestWcagPlatformPage(name=PLATFORM_PAGE_NAME)
-    )
-
-    assert equality_body_retest_platform_page.instance_class == WcagAudit
-    assert equality_body_retest_platform_page.url_kwarg_key == "pk"
 
 
 @pytest.mark.django_db

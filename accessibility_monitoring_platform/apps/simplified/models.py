@@ -695,18 +695,18 @@ class SimplifiedCase(BaseCase):
         )
 
     @property
+    def show_start_equality_body_retest(self) -> bool:
+        return (
+            self.audit_overview is not None
+            and self.audit_overview.last_equality_body_wcag_audit is None
+        )
+
+    @property
     def show_equality_body_retest(self) -> bool:
         return (
             self.not_archived
             and self.audit_overview is not None
             and self.audit_overview.last_equality_body_wcag_audit is not None
-        )
-
-    @property
-    def show_start_equality_body_retest(self) -> bool:
-        return (
-            self.audit_overview is not None
-            and self.audit_overview.last_equality_body_wcag_audit is None
         )
 
     @property

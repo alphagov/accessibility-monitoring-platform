@@ -1606,6 +1606,52 @@ def test_show_12_week_retest():
 
 
 @pytest.mark.django_db
+def test_show_start_equality_body_retest():
+    """
+    Test SimplifiedCase.show_start_equality_body_retest true when Case has an audit
+    but no equality body audits.
+    """
+    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
+
+    assert simplified_case.show_start_equality_body_retest is False
+
+    WcagAudit.objects.create(simplified_case=simplified_case)
+    AuditOverview.objects.create(simplified_case=simplified_case)
+
+    assert simplified_case.show_start_equality_body_retest is True
+
+    WcagAudit.objects.create(
+        simplified_case=simplified_case,
+        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
+    )
+
+    assert simplified_case.show_start_equality_body_retest is False
+
+
+@pytest.mark.django_db
+def test_show_equality_body_retest():
+    """
+    Test SimplifiedCase.show_equality_body_retest true when Case has an audit and
+    an equality body audit.
+    """
+    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
+
+    assert simplified_case.show_equality_body_retest is False
+
+    WcagAudit.objects.create(simplified_case=simplified_case)
+    AuditOverview.objects.create(simplified_case=simplified_case)
+
+    assert simplified_case.show_equality_body_retest is False
+
+    WcagAudit.objects.create(
+        simplified_case=simplified_case,
+        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
+    )
+
+    assert simplified_case.show_equality_body_retest is True
+
+
+@pytest.mark.django_db
 def test_overdue_link_seven_day_no_contact():
     """
     Check overdue link if report is ready to send and seven day no
