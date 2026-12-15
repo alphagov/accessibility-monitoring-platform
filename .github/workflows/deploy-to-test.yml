@@ -3,12 +3,16 @@ on:
   push:
     branches:
       - dev
+permissions:
+  contents: read
 jobs:
   test:
     name: Unit tests
     runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
     - name: Set up Python 3.x
       uses: actions/setup-python@v4
       with:
@@ -43,6 +47,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
     - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
     - name: Set up Python 3.x
       uses: actions/setup-python@v4
       with:
@@ -56,9 +62,11 @@ jobs:
     needs: int-test
     name: Deploy to AWS
     runs-on: ubuntu-24.04
-
+    environment: test
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v4
         with:
