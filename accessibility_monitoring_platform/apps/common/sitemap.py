@@ -528,7 +528,7 @@ class WcagAuditInitialPagesPlatformPage(WcagAuditInitialPlatformPage):
                     self.subpages = bound_subpages
 
 
-class InitialStatementAuditCustomIssuesPlatformPage(StatementAuditInitialPlatformPage):
+class StatementAuditInitialCustomIssuesPlatformPage(StatementAuditInitialPlatformPage):
     def populate_from_case(self, case: AnyCaseType):
         if hasattr(case, "statementaudit_set"):
             statement_audit: StatementAudit | None = case.statementaudit_set.filter(
@@ -553,7 +553,7 @@ class InitialStatementAuditCustomIssuesPlatformPage(StatementAuditInitialPlatfor
                     self.subpages = bound_subpages
 
 
-class TwelveWeekStatementAuditCustomIssuesPlatformPage(
+class StatementAuditTwelveWeekCustomIssuesPlatformPage(
     StatementAuditTwelveWeekPlatformPage
 ):
     def populate_from_case(self, case: AnyCaseType):
@@ -582,15 +582,15 @@ class TwelveWeekStatementAuditCustomIssuesPlatformPage(
                     self.subpages = bound_subpages
 
 
-class EqualityBodyStatementAuditCustomIssuesPlatformPage(
-    TwelveWeekStatementAuditCustomIssuesPlatformPage
+class StatementAuditEqualityBodyCustomIssuesPlatformPage(
+    StatementAuditTwelveWeekCustomIssuesPlatformPage
 ):
     audit_round_type: StatementAudit.AuditRoundType = (
         StatementAudit.AuditRoundType.EQUALITY_BODY
     )
 
 
-class InitialAuditStatementLinksPlatformPage(StatementAuditInitialPlatformPage):
+class StatementAuditInitialLinksPlatformPage(StatementAuditInitialPlatformPage):
     def populate_from_case(self, case: AnyCaseType):
         if hasattr(case, "audit_overview") and case.audit_overview is not None:
             statement_audit: StatementAudit | None = getattr(
@@ -617,15 +617,15 @@ class InitialAuditStatementLinksPlatformPage(StatementAuditInitialPlatformPage):
         super().populate_from_case(case=case)
 
 
-class TwelveWeekAuditStatementLinksPlatformPage(InitialAuditStatementLinksPlatformPage):
+class StatementAuditTwelveWeekLinksPlatformPage(StatementAuditInitialLinksPlatformPage):
     audit_round_type: StatementAudit.AuditRoundType = (
         StatementAudit.AuditRoundType.TWELVE_WEEK
     )
     audit_overview_instance_attr = "last_twelve_week_statement_audit"
 
 
-class EqualityBodyAuditStatementLinksPlatformPage(
-    InitialAuditStatementLinksPlatformPage
+class StatementAuditEqualityBodyLinksPlatformPage(
+    StatementAuditInitialLinksPlatformPage
 ):
     audit_round_type: StatementAudit.AuditRoundType = (
         StatementAudit.AuditRoundType.EQUALITY_BODY
@@ -950,7 +950,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
         name="Initial statement",
         show_flag_name="not_archived_has_audit",
         pages=[
-            InitialAuditStatementLinksPlatformPage(
+            StatementAuditInitialLinksPlatformPage(
                 name="Statement links",
                 url_name="audits:edit-statement-pages",
                 complete_flag_name="pages_complete_date",
@@ -1029,7 +1029,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                 ],
                 case_details_template_name="simplified/details/details_initial_statement_checks_overview.html",
             ),
-            InitialStatementAuditCustomIssuesPlatformPage(
+            StatementAuditInitialCustomIssuesPlatformPage(
                 name="Custom issues",
                 url_name="audits:edit-statement-custom",
                 complete_flag_name="statement_custom_complete_date",
@@ -1337,7 +1337,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
         name="Statement retest #{case.audit_overview.last_twelve_week_statement_audit.round_number}",
         show_flag_name="show_12_week_retest",
         pages=[
-            TwelveWeekAuditStatementLinksPlatformPage(
+            StatementAuditTwelveWeekLinksPlatformPage(
                 name="Statement links",
                 url_name="audits:edit-audit-retest-statement-pages",
                 complete_flag_name="pages_complete_date",
@@ -1415,7 +1415,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                 ],
                 case_details_template_name="simplified/details/details_latest_statement_checks_overview.html",
             ),
-            TwelveWeekStatementAuditCustomIssuesPlatformPage(
+            StatementAuditTwelveWeekCustomIssuesPlatformPage(
                 name="Custom issues",
                 url_name="audits:edit-retest-statement-custom",
                 complete_flag_name="statement_custom_complete_date",
@@ -1602,7 +1602,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
         name="Statement retest #{case.audit_overview.last_equality_body_statement_audit.round_number}",
         show_flag_name="show_equality_body_retest",
         pages=[
-            EqualityBodyAuditStatementLinksPlatformPage(
+            StatementAuditEqualityBodyLinksPlatformPage(
                 name="Statement links",
                 url_name="audits:edit-equality-body-retest-statement-pages",
                 complete_flag_name="pages_complete_date",
@@ -1680,7 +1680,7 @@ SIMPLIFIED_CASE_PAGE_GROUPS: list[PlatformPageGroup] = [
                 ],
                 case_details_template_name="simplified/details/details_latest_statement_checks_overview.html",
             ),
-            EqualityBodyStatementAuditCustomIssuesPlatformPage(
+            StatementAuditEqualityBodyCustomIssuesPlatformPage(
                 name="Custom issues",
                 url_name="audits:edit-equality-body-retest-statement-custom",
                 complete_flag_name="statement_custom_complete_date",

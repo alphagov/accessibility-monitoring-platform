@@ -25,7 +25,7 @@
                 </a>
             {% elif testing_type == 'equality-body' %}
                 <a
-                    href="{% url 'audits:edit-retest-statement-custom' case.audit_overview.last_equality_body_statement_audit.id %}"
+                    href="{% url 'audits:edit-equality-body-retest-statement-custom' case.audit_overview.last_equality_body_statement_audit.id %}"
                     class="govuk-link govuk-link--no-visited-state"
                 >
                     Cancel
