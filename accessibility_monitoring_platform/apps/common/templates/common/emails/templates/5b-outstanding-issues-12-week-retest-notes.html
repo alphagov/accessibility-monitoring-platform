@@ -41,7 +41,7 @@ Please review the issues listed below and provide an update.
                 </table>
             {% endif %}
             {% if wcag_page_retest.notes %}
-                <b>Additional issues found on wcag_page_retest</b>
+                <b>Additional issues found on {{ wcag_page_retest }}</b>
                 <br>
                 <br>
                 {{ wcag_page_retest.notes|markdown_to_html}}
