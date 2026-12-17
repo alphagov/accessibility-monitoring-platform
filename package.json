@@ -36,7 +36,7 @@
     "babelify": "10.0.0",
     "browserify": "17.0.1",
     "cssnano": "10.1.1",
-    "cypress": "15.21.1",
+    "cypress": "^16.6.0",
     "cypress-axe": "1.7.0",
     "dotenv": "18.0.10",
     "eslint-plugin-html": "8.2.1",
@@ -47,6 +47,7 @@
     "jest-environment-jsdom": "30.5.2",
     "jsdom": "^26.1.0",
     "node-watch": "0.7.4",
+    "postcss": "8.5.35",
     "standard": "17.1.2",
     "uglify-js": "3.19.3",
     "vinyl-buffer": "1.0.1",
@@ -54,5 +55,10 @@
   },
   "overrides": {
     "sha.js": "^2.4.12"
+  },
+  "allowScripts": {
+    "@parcel/watcher": true,
+    "cypress": true,
+    "fsevents": true
   }
 }

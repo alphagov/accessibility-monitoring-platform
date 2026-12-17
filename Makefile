@@ -2,7 +2,7 @@ init:
 	docker compose --file Dockerfiles/docker-compose.yml up -d \
 		&& uv pip install --upgrade pip \
 		&& uv pip install -r requirements_for_test.txt \
-		&& npm i \
+		&& npm i --legacy-peer-deps \
 		&& make static_files_process \
 		&& make collect_static \
 		&& psql postgres://admin:secret@localhost:5432/postgres -c "create database accessibility_monitoring_app;" \

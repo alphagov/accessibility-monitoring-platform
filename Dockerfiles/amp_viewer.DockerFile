@@ -77,7 +77,7 @@ RUN python -m pip install --requirement requirements_for_test.txt
 
 COPY package.json package-lock.json ./
 
-RUN npm ci --verbose
+RUN npm ci --verbose --legacy-peer-deps
 
 COPY . .
 
