@@ -37,7 +37,7 @@ jobs:
         export DB_PASSWORD='{"username": "admin", "password": "secret"}'
         export AMP_PROTOCOL='http://'
         export AMP_VIEWER_DOMAIN='127.0.0.1:8082'
-        npm i
+        npm i --legacy-peer-deps
         make static_files_process
         make test
 
