@@ -5,7 +5,7 @@ const autoprefixer = require('autoprefixer')
 const fs = require('fs')
 
 const processScss = async (scssFilePath, destPath) => {
-  const css = sass.renderSync({ file: scssFilePath })
+  const css = sass.compile(scssFilePath)
   const output = await postcss([cssnano, autoprefixer]).process(css.css.toString())
   const finalCss = output.css.replaceAll('/assets/', '/static/assets/')
   const destFile = `${destPath}init.css`
