@@ -90,6 +90,32 @@ def test_audit_overview_wcag_audits():
 
 
 @pytest.mark.django_db
+def test_audit_overview_retest_wcag_audits():
+    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
+    audit_overview: AuditOverview = AuditOverview.objects.create(
+        simplified_case=simplified_case
+    )
+
+    assert audit_overview.retest_wcag_audits.count() == 0
+
+    wcag_audit: WcagAudit = WcagAudit.objects.create(
+        simplified_case=simplified_case,
+        audit_round_type=WcagAudit.AuditRoundType.TWELVE_WEEK,
+    )
+    WcagAudit.objects.create(
+        simplified_case=simplified_case,
+        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
+    )
+
+    assert audit_overview.retest_wcag_audits.count() == 2
+
+    wcag_audit.is_deleted = True
+    wcag_audit.save()
+
+    assert audit_overview.retest_wcag_audits.count() == 1
+
+
+@pytest.mark.django_db
 def test_audit_overview_initial_wcag_audit():
     simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
     audit_overview: AuditOverview = AuditOverview.objects.create(
@@ -119,6 +145,30 @@ def test_audit_overview_twelve_week_wcag_audits():
 
     assert audit_overview.twelve_week_wcag_audits.count() == 1
     assert audit_overview.twelve_week_wcag_audits.first() == wcag_audit
+
+
+@pytest.mark.django_db
+def test_audit_overview_last_retest_wcag_audit():
+    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
+    audit_overview: AuditOverview = AuditOverview.objects.create(
+        simplified_case=simplified_case
+    )
+
+    assert audit_overview.last_twelve_week_wcag_audit is None
+
+    twelve_week_wcag_audit: WcagAudit = WcagAudit.objects.create(
+        simplified_case=simplified_case,
+        audit_round_type=WcagAudit.AuditRoundType.TWELVE_WEEK,
+    )
+
+    assert audit_overview.last_retest_wcag_audit == twelve_week_wcag_audit
+
+    equality_body_wcag_audit: WcagAudit = WcagAudit.objects.create(
+        simplified_case=simplified_case,
+        audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
+    )
+
+    assert audit_overview.last_retest_wcag_audit == equality_body_wcag_audit
 
 
 @pytest.mark.django_db
@@ -381,6 +431,32 @@ def test_audit_overview_statement_audits():
 
 
 @pytest.mark.django_db
+def test_audit_overview_retest_statement_audits():
+    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
+    audit_overview: AuditOverview = AuditOverview.objects.create(
+        simplified_case=simplified_case
+    )
+
+    assert audit_overview.retest_statement_audits.count() == 0
+
+    statement_audit: StatementAudit = StatementAudit.objects.create(
+        simplified_case=simplified_case,
+        audit_round_type=StatementAudit.AuditRoundType.TWELVE_WEEK,
+    )
+    StatementAudit.objects.create(
+        simplified_case=simplified_case,
+        audit_round_type=StatementAudit.AuditRoundType.EQUALITY_BODY,
+    )
+
+    assert audit_overview.statement_audits.count() == 2
+
+    statement_audit.is_deleted = True
+    statement_audit.save()
+
+    assert audit_overview.statement_audits.count() == 1
+
+
+@pytest.mark.django_db
 def test_audit_overview_initial_statement_audit():
     simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
     audit_overview: AuditOverview = AuditOverview.objects.create(
@@ -447,6 +523,27 @@ def test_audit_overview_last_statement_audit():
     )
 
     assert audit_overview.last_statement_audit == statement_audit
+
+
+@pytest.mark.django_db
+def test_audit_overview_last_retest_statement_audit():
+    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
+    audit_overview: AuditOverview = AuditOverview.objects.create(
+        simplified_case=simplified_case
+    )
+
+    assert audit_overview.last_retest_statement_audit is None
+
+    StatementAudit.objects.create(
+        simplified_case=simplified_case,
+        audit_round_type=StatementAudit.AuditRoundType.TWELVE_WEEK,
+    )
+    statement_audit: StatementAudit = StatementAudit.objects.create(
+        simplified_case=simplified_case,
+        audit_round_type=StatementAudit.AuditRoundType.TWELVE_WEEK,
+    )
+
+    assert audit_overview.last_retest_statement_audit == statement_audit
 
 
 @pytest.mark.django_db
@@ -680,14 +777,14 @@ def test_audit_overview_last_edited():
     "audit_round_type,attr_name,expected_result",
     [
         (AuditRound.AuditRoundType.INITIAL, "round_suffix", ""),
-        (AuditRound.AuditRoundType.TWELVE_WEEK, "round_suffix", ""),
-        (AuditRound.AuditRoundType.EQUALITY_BODY, "round_suffix", " #-1"),
+        (AuditRound.AuditRoundType.TWELVE_WEEK, "round_suffix", " #1"),
+        (AuditRound.AuditRoundType.EQUALITY_BODY, "round_suffix", " #1"),
         (AuditRound.AuditRoundType.INITIAL, "short_name", "Initial test"),
-        (AuditRound.AuditRoundType.TWELVE_WEEK, "short_name", "12-week retest"),
+        (AuditRound.AuditRoundType.TWELVE_WEEK, "short_name", "12-week retest #1"),
         (
             AuditRound.AuditRoundType.EQUALITY_BODY,
             "short_name",
-            "Equality body retest #-1",
+            "Equality body retest #1",
         ),
         (
             AuditRound.AuditRoundType.INITIAL,
@@ -697,12 +794,12 @@ def test_audit_overview_last_edited():
         (
             AuditRound.AuditRoundType.TWELVE_WEEK,
             "short_name_with_date_of_test",
-            "12-week retest (1 April 2021)",
+            "12-week retest #1 (1 April 2021)",
         ),
         (
             AuditRound.AuditRoundType.EQUALITY_BODY,
             "short_name_with_date_of_test",
-            "Equality body retest #-1 (1 April 2021)",
+            "Equality body retest #1 (1 April 2021)",
         ),
     ],
 )
@@ -718,6 +815,8 @@ def test_audit_round_attrs(
         Mock(return_value=DATETIME_AUDIT_CREATED),
     ):
         simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
+        StatementAudit.objects.create(simplified_case=simplified_case)
+        WcagAudit.objects.create(simplified_case=simplified_case)
         audit: StatementAudit | WcagAudit = audit_class.objects.create(
             simplified_case=simplified_case, audit_round_type=audit_round_type
         )
@@ -2163,7 +2262,7 @@ def test_wcag_check_result_initial_string():
 
 
 @pytest.mark.django_db
-def test_wcag_check_result_initial_last_twelve_week_wcag_check_result_retest():
+def test_wcag_check_result_initial_last_wcag_check_result_retest():
     simplified_case: SimplifiedCase = (
         create_simplified_case_with_initial_and_12_week_audits()
     )
@@ -2176,16 +2275,18 @@ def test_wcag_check_result_initial_last_twelve_week_wcag_check_result_retest():
             wcag_page_initial=wcag_page_initial
         ).first()
     )
-    wcag_check_result_retest: WcagCheckResultRetest = WcagCheckResultRetest.objects.get(
-        wcag_check_result_initial=wcag_check_result_initial
-    )
     create_retest_wcag_audit(
         initial_wcag_audit=initial_wcag_audit,
         audit_round_type=WcagAudit.AuditRoundType.EQUALITY_BODY,
     )
+    wcag_check_result_retest: WcagCheckResultRetest = (
+        WcagCheckResultRetest.objects.filter(
+            wcag_check_result_initial=wcag_check_result_initial
+        ).last()
+    )
 
     assert (
-        wcag_check_result_initial.last_twelve_week_wcag_check_result_retest
+        wcag_check_result_initial.last_wcag_check_result_retest
         == wcag_check_result_retest
     )
 

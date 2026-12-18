@@ -306,67 +306,9 @@ describe('Create simplified case, tests and report', () => {
     cy.contains('Save and continue').click()
 
     cy.contains('Post case').click()
-    cy.contains('Retest overview').click()
+    cy.contains('Start equality body retest').click()
+    cy.contains('.govuk-button', 'Start test').click()
 
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Retest overview`)
-    cy.contains('New retest').click()
-
-    cy.title().should('eq', 'Retest #2 | Retest metadata')
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Retest #2 | Home`)
-    cy.contains('Save and next page').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Retest #2 | Accessibility statement`)
-    cy.contains('Save and next page').click()
-
-    cy.title().should('eq', 'Retest #2 | Comparison')
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', 'Retest #2 | Compliance decision')
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Statement links`)
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Statement backups`)
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Statement overview`)
-    cy.get('[name="form-0-check_result_state"]').check('yes')
-    cy.get('[name="form-1-check_result_state"]').check('yes')
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Statement information`)
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Compliance status`)
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Non-accessible content`)
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Statement preparation`)
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Feedback and enforcement procedure`)
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Disproportionate burden claim`)
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Custom statement issues`)
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Statement results`)
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Disproportionate burden`)
-    cy.contains('Save and continue').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Statement decision`)
-    cy.contains('Save and exit').click()
-
-    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Retest overview`)
+    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Equality body retest metadata`)
   })
 })

@@ -84,12 +84,21 @@
         {% endfor %}
     </div>
     <div class="govuk-grid-column-full govuk-button-group">
+    {% if case.show_start_equality_body_retest %}
         <a
-            href="{% url 'simplified:edit-retest-overview' case.id %}"
+            href="{% url 'simplified:edit-start-equality-body-retest' case.id %}"
             class="govuk-link govuk-link--no-visited-state"
         >
-            Continue to retest overview
+            Continue to start equality body retest
         </a>
+    {% elif case.audit_overview.last_equality_body_wcag_audit %}
+        <a
+            href="{% url 'audits:edit-equality-body-retest-metadata' case.audit_overview.last_equality_body_wcag_audit.id %}"
+            class="govuk-link govuk-link--no-visited-state"
+        >
+            Continue to equality body retest metadata
+        </a>
+    {% endif %}
         <a
             href="{% url 'simplified:case-detail' case.id %}"
             class="govuk-link govuk-link--no-visited-state"

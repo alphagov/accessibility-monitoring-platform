@@ -19,32 +19,32 @@
                     <td class="amp-padding-bottom-10">{{ initial_wcag_audit.failed_wcag_check_result_initials.count }}</td>
                 </tr>
                 <tr>
-                    <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>12-week WCAG compliance decision</b></td>
+                    <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>Latest WCAG compliance decision</b></td>
                     <td class="amp-padding-bottom-10">
-                        {% if wcag_audit_12_week %}
-                            {{ wcag_audit_12_week.get_compliance_state_display }}
+                        {% if last_retest_wcag_audit %}
+                            {{ last_retest_wcag_audit.get_compliance_state_display }}
                         {% else %}
                             Not known
                         {% endif %}
                     </td>
                 </tr>
                 <tr>
-                    <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>Issues remaining at 12-weeks</b></td>
+                    <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>Issues remaining at latest retest</b></td>
                     <td class="amp-padding-bottom-10">
-                        {% if wcag_audit_12_week %}
-                            {{ wcag_audit_12_week.unfixed_wcag_check_result_retests.count }} issues
-                            ({{ wcag_audit_12_week.percentage_wcag_issues_fixed }}% fixed)
+                        {% if last_retest_wcag_audit %}
+                            {{ last_retest_wcag_audit.unfixed_wcag_check_result_retests.count }} issues
+                            ({{ last_retest_wcag_audit.percentage_wcag_issues_fixed }}% fixed)
                         {% else %}
                             N/A
                         {% endif %}
                     </td>
                 </tr>
                 <tr>
-                    <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>Pages removed at 12-weeks</b></td>
+                    <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>Pages removed at latest retest</b></td>
                     <td class="amp-padding-bottom-10">
-                        {% if wcag_audit_12_week %}
-                            {{ wcag_audit_12_week.missing_wcag_page_retests.count }}
-                            ({{ wcag_audit_12_week.missing_at_retest_check_results.count }} issues)
+                        {% if last_retest_wcag_audit %}
+                            {{ last_retest_wcag_audit.missing_wcag_page_retests.count }}
+                            ({{ last_retest_wcag_audit.missing_at_retest_check_results.count }} issues)
                         {% else %}
                             N/A
                         {% endif %}
@@ -94,46 +94,46 @@
     <div class="govuk-grid-row">
         <div class="govuk-grid-column-full">
             <table class="govuk-body">
-                {% if not statement_audit_12_week or statement_audit_12_week.compliance_state == 'unknown' %}
+                {% if not last_retest_statement_audit or last_retest_statement_audit.compliance_state == 'unknown' %}
                     <tr>
                         <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>Initial statement compliance</b></td>
                         <td class="amp-padding-bottom-10">{{ initial_statement_audit.get_compliance_state_display }}</td>
                     </tr>
                 {% endif %}
-                {% if not statement_audit_12_week or statement_audit_12_week.disproportionate_burden_claim == 'not-checked' %}
+                {% if not last_retest_statement_audit or last_retest_statement_audit.disproportionate_burden_claim == 'not-checked' %}
                     <tr>
                         <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>Initial disproportionate burden</b></td>
                         <td class="amp-padding-bottom-10">{{ initial_statement_audit.get_disproportionate_burden_claim_display }}</td>
                     </tr>
                 {% endif %}
-                {% if statement_audit_12_week and statement_audit_12_week.compliance_state != 'unknown' %}
+                {% if last_retest_statement_audit and last_retest_statement_audit.compliance_state != 'unknown' %}
                     <tr>
-                        <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>12-week statement compliance</b></td>
-                        <td class="amp-padding-bottom-10">{{ statement_audit_12_week.get_compliance_state_display }}</td>
+                        <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>Latest statement compliance</b></td>
+                        <td class="amp-padding-bottom-10">{{ last_retest_statement_audit.get_compliance_state_display }}</td>
                     </tr>
                 {% endif %}
-                {% if statement_audit_12_week and statement_audit_12_week.disproportionate_burden_claim != 'not-checked' %}
+                {% if last_retest_statement_audit and last_retest_statement_audit.disproportionate_burden_claim != 'not-checked' %}
                     <tr>
-                        <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>12-week disproportionate burden</b></td>
-                        <td class="amp-padding-bottom-10">{{ statement_audit_12_week.get_disproportionate_burden_claim_display }}</td>
+                        <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>Latest disproportionate burden</b></td>
+                        <td class="amp-padding-bottom-10">{{ last_retest_statement_audit.get_disproportionate_burden_claim_display }}</td>
                     </tr>
                 {% endif %}
                 <tr>
-                    <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>12-week WCAG compliance decision</b></td>
+                    <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>Latest WCAG compliance decision</b></td>
                     <td class="amp-padding-bottom-10">
-                        {% if wcag_audit_12_week %}
-                            {{ wcag_audit_12_week.get_compliance_state_display }}
+                        {% if last_retest_wcag_audit %}
+                            {{ last_retest_wcag_audit.get_compliance_state_display }}
                         {% else %}
                             Not known
                         {% endif %}
                     </td>
                 </tr>
                 <tr>
-                    <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>Issues remaining at 12-weeks</b></td>
+                    <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top"><b>Issues remaining at latest retests</b></td>
                     <td class="amp-padding-bottom-10">
-                        {% if wcag_audit_12_week %}
-                            {{ wcag_audit_12_week.unfixed_wcag_check_result_retests.count }} issues
-                            ({{ wcag_audit_12_week.percentage_wcag_issues_fixed }}% fixed)
+                        {% if last_retest_wcag_audit %}
+                            {{ last_retest_wcag_audit.unfixed_wcag_check_result_retests.count }} issues
+                            ({{ last_retest_wcag_audit.percentage_wcag_issues_fixed }}% fixed)
                         {% else %}
                             N/A
                         {% endif %}
@@ -245,10 +245,10 @@
                                 <th scope="col" class="govuk-table__header amp-width-one-third">WCAG issue</th>
                                 <th scope="col" class="govuk-table__header amp-width-one-third">Initial test</th>
                                 <th scope="col" class="govuk-table__header amp-width-one-third{% if not enable_12_week_ui %} amp-disabled{% endif %}">
-                                    {% if wcag_audit_12_week %}
-                                        Retest #{{ wcag_audit_12_week.round_number }}
+                                    {% if last_retest_wcag_audit %}
+                                        Retest #{{ last_retest_wcag_audit.round_number }}
                                     {% else %}
-                                        12-week retest
+                                        Latest retest
                                     {% endif %}
                                 </th>
                             </tr>
@@ -325,10 +325,10 @@
                                 <th scope="col" class="govuk-table__header amp-width-one-third">Page</th>
                                 <th scope="col" class="govuk-table__header amp-width-one-third">Initial test</th>
                                 <th scope="col" class="govuk-table__header amp-width-one-third{% if not enable_12_week_ui %} amp-disabled{% endif %}">
-                                    {% if wcag_audit_12_week %}
-                                        Retest #{{ wcag_audit_12_week.round_number }}
+                                    {% if last_retest_wcag_audit %}
+                                        Retest #{{ last_retest_wcag_audit.round_number }}
                                     {% else %}
-                                        12-week retest
+                                        Latest retest
                                     {% endif %}
                                 </th>
                             </tr>
