@@ -38,7 +38,7 @@
                                 />
                                 {% if wcag_audit.simplified_case.audit_overview.last_twelve_week_statement_audit %}
                                     <a
-                                        href="{% url 'audits:edit-audit-retest-statement-pages' wcag_audit.simplified_case.audit_overview.last_twelve_week_statement_audit.id %}"
+                                        href="{% url 'audits:next-twelve-week-statement-retest' wcag_audit.simplified_case.audit_overview.last_twelve_week_statement_audit.id %}"
                                         class="govuk-link govuk-link--no-visited-state"
                                     >
                                         Continue to statement retest
