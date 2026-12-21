@@ -1,8 +1,0 @@
-{% extends 'cases/details/details.html' %}
-
-{% block prefixrows %}
-    <tr class="govuk-table__row">
-        <th scope="row" class="govuk-table__cell amp-font-weight-normal amp-width-one-half">12-week statement compliance decision · Included in export</th>
-        <td class="govuk-table__cell amp-width-one-half">{{ case.audit_overview.last_twelve_week_statement_audit.get_compliance_state_display }}</td>
-    </tr>
-{% endblock %}

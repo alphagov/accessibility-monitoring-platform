@@ -319,7 +319,8 @@ def test_get_post_case_tasks():
     option: Link = post_case_task.options[0]
 
     assert option.url == reverse(
-        "audits:retest-compliance-update", kwargs={"pk": wcag_audit_retest.id}
+        "audits:edit-equality-body-retest-website-decision",
+        kwargs={"pk": wcag_audit_retest.id},
     )
     assert option.label == "View retest"
 

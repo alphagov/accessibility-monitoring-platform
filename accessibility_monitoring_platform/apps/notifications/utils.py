@@ -330,7 +330,7 @@ def get_post_case_tasks(user: User) -> list[Task]:
                 Link(
                     label="View retest",
                     url=reverse(
-                        "audits:retest-compliance-update",
+                        "audits:edit-equality-body-retest-website-decision",
                         kwargs={"pk": wcag_audit_retest.id},
                     ),
                 )

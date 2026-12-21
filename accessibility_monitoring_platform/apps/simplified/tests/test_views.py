@@ -350,7 +350,6 @@ def test_archived_case_view_case_includes_post_case_sections(admin_client):
     assertContains(response, "Statement enforcement")
     assertContains(response, "Equality body metadata")
     assertContains(response, "Equality body correspondence")
-    assertContains(response, "Retest overview")
 
 
 def test_view_case_includes_tests(admin_client):
@@ -602,28 +601,6 @@ def test_case_page_with_go_back_without_form_or_case_nav(admin_client):
         f"""<form method="post" action="{url}">""",
     )
     assertContains(response, "Return to previous page")
-
-
-def test_case_page_with_case_nav_no_form_and_no_go_back(admin_client):
-    """
-    Test that a case-specific page loads with case-navigation but no form and no
-    go back to previous page in browser history widget.
-    """
-    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
-    url: str = reverse(
-        "simplified:edit-retest-overview", kwargs={"pk": simplified_case.id}
-    )
-
-    response: HttpResponse = admin_client.get(url)
-
-    assert response.status_code == 200
-
-    assertContains(response, "Case details 0/1", html=True)
-    assertNotContains(
-        response,
-        f"""<form method="post" action="{url}">""",
-    )
-    assertNotContains(response, "Return to previous page")
 
 
 @pytest.mark.parametrize(
@@ -2008,7 +1985,7 @@ def test_no_psb_response_redirects_to_case_detail_on_response(admin_client):
         "simplified:edit-equality-body-metadata",
         "simplified:list-equality-body-correspondence",
         "simplified:create-equality-body-correspondence",
-        "simplified:edit-retest-overview",
+        "simplified:edit-start-equality-body-retest",
     ],
 )
 def test_case_navigation_shown_on_case_pages(case_page_url, admin_client):
@@ -2759,7 +2736,10 @@ def test_frequently_used_links_displays_trello_url(admin_client):
     )
 
     response: HttpResponse = admin_client.get(
-        reverse("simplified:edit-retest-overview", kwargs={"pk": simplified_case.id}),
+        reverse(
+            "simplified:case-detail",
+            kwargs={"pk": simplified_case.id},
+        ),
     )
 
     assert response.status_code == 200
@@ -3294,7 +3274,7 @@ def test_outstanding_issues_initial_test_only(admin_client):
         response,
         """
         <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top">
-            <b>Issues remaining at 12-weeks</b>
+            <b>Issues remaining at latest retest</b>
         </td>
         <td class="amp-padding-bottom-10">N/A</td>""",
         html=True,
@@ -3304,17 +3284,7 @@ def test_outstanding_issues_initial_test_only(admin_client):
         response,
         """
         <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top">
-            <b>Pages removed at 12-weeks</b>
-        </td>
-        <td class="amp-padding-bottom-10">N/A</td>""",
-        html=True,
-    )
-
-    assertContains(
-        response,
-        """
-        <td class="amp-padding-bottom-10 amp-padding-right-25 amp-min-width-180 amp-vertically-align-top">
-            <b>Issues remaining at 12-weeks</b>
+            <b>Pages removed at latest retest</b>
         </td>
         <td class="amp-padding-bottom-10">N/A</td>""",
         html=True,
@@ -3471,10 +3441,6 @@ def test_equality_body_correspondence(admin_client):
 
 
 def test_equality_body_correspondence_nav_links(admin_client):
-    """
-    Test equality body correspondence page contains links to to next
-    page and parent case.
-    """
     simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
     url: str = reverse(
         "simplified:list-equality-body-correspondence",
@@ -3485,20 +3451,10 @@ def test_equality_body_correspondence_nav_links(admin_client):
 
     assert response.status_code == 200
 
-    retest_overview_url: str = reverse(
-        "simplified:edit-retest-overview", kwargs={"pk": simplified_case.id}
-    )
     case_detail_url: str = reverse(
         "simplified:case-detail", kwargs={"pk": simplified_case.id}
     )
 
-    assertContains(
-        response,
-        f"""<a href="{retest_overview_url}" class="govuk-link govuk-link--no-visited-state">
-            Continue to retest overview
-        </a>""",
-        html=True,
-    )
     assertContains(
         response,
         f"""<a href="{case_detail_url}" class="govuk-link govuk-link--no-visited-state">
@@ -4276,40 +4232,6 @@ def test_next_page_name_with_audit_overview(
     assert response.status_code == 200
 
     assertContains(response, f"<b>{expected_next_page}</b>", html=True)
-
-
-def test_case_without_initial_test_retest_overview(admin_client):
-    """Test case with initial test does not show archived case text"""
-    simplified_case: SimplifiedCase = SimplifiedCase.objects.create()
-    WcagAudit.objects.create(simplified_case=simplified_case)
-    AuditOverview.objects.create(simplified_case=simplified_case)
-
-    response: HttpResponse = admin_client.get(
-        reverse("simplified:edit-retest-overview", kwargs={"pk": simplified_case.id}),
-    )
-
-    assertNotContains(
-        response,
-        "Retests are disabled for cases without initial tests. Start a new a case to test the website",
-    )
-    assertContains(response, "New retest")
-
-
-def test_case_with_initial_test_retest_overview(admin_client):
-    """Test case without initial test does not show archived case text"""
-    simplified_case: SimplifiedCase = SimplifiedCase.objects.create(
-        archive=json.dumps(CASE_ARCHIVE)
-    )
-
-    response: HttpResponse = admin_client.get(
-        reverse("simplified:edit-retest-overview", kwargs={"pk": simplified_case.id}),
-    )
-
-    assertContains(
-        response,
-        "Retests are disabled for cases without initial tests. Start a new a case to test the website",
-    )
-    assertNotContains(response, "New retest")
 
 
 def test_bulk_copy_issue_ids_to_clipboard(admin_client):

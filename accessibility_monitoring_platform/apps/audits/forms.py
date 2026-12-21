@@ -836,6 +836,27 @@ class AuditTwelveWeekDisproportionateBurdenUpdateForm(VersionForm):
         ]
 
 
+class EqualityBodyDisproportionateBurdenUpdateForm(VersionForm):
+
+    disproportionate_burden_claim = AMPChoiceRadioField(
+        label="Latest disproportionate burden claim",
+        choices=StatementAudit.DisproportionateBurden.choices,
+    )
+    disproportionate_burden_notes = AMPTextField(
+        label="Latest disproportionate burden claim details"
+    )
+    disproportionate_burden_complete_date = AMPDatePageCompleteField()
+
+    class Meta:
+        model = StatementAudit
+        fields: list[str] = [
+            "version",
+            "disproportionate_burden_claim",
+            "disproportionate_burden_notes",
+            "disproportionate_burden_complete_date",
+        ]
+
+
 class WcagDefinitionSearchForm(forms.Form):
     """
     Form for searching for WCAG definitions
@@ -928,56 +949,6 @@ class StatementCheckCreateUpdateForm(forms.ModelForm):
         ]
 
 
-class WcagAuditRetestUpdateForm(forms.ModelForm):
-
-    date_of_test = AMPDateField(label="Date of retest")
-    notes = AMPTextField(label="Retest notes")
-    metadata_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = WcagAudit
-        fields: list[str] = [
-            "date_of_test",
-            "notes",
-            "metadata_complete_date",
-        ]
-
-
-class RetestComparisonUpdateForm(forms.ModelForm):
-    """
-    Form for updating equality body retest comparison complete
-    """
-
-    comparison_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = WcagAudit
-        fields: list[str] = [
-            "comparison_complete_date",
-        ]
-
-
-class RetestComplianceUpdateForm(forms.ModelForm):
-    """
-    Form for updating equality body retest compliance
-    """
-
-    compliance_state = AMPChoiceRadioField(
-        label="Website compliance decision",
-        choices=WcagAudit.WebsiteCompliance.choices,
-    )
-    compliance_notes = AMPTextField(label="Notes")
-    compliance_decision_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = WcagAudit
-        fields: list[str] = [
-            "compliance_state",
-            "compliance_notes",
-            "compliance_decision_complete_date",
-        ]
-
-
 class StatementLinkForm(forms.Form):
     """Form to add new statement link"""
 
@@ -1052,183 +1023,6 @@ class StatementAuditStatementBackupUpdateForm(VersionForm):
         ]
 
 
-class RetestStatementAuditAddStatementPageUpdateForm(VersionForm):
-    """
-    Form for statement pages update at equality body-requested retest
-    """
-
-    pages_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = StatementAudit
-        fields: list[str] = [
-            "version",
-            "pages_complete_date",
-        ]
-
-
-class RetestStatementBackupUpdateForm(VersionForm):
-    """Form for statement backup at equality body-requested retest"""
-
-    backup_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = StatementAudit
-        fields: list[str] = [
-            "version",
-            "backup_complete_date",
-        ]
-
-
-class EqualityBodyRetestStatementCheckResultForm(forms.ModelForm):
-    """
-    Form for updating a single statement check retest
-    """
-
-    check_result_state = AMPChoiceRadioField(
-        label="Retest result",
-        choices=StatementCheckResult.Result.choices,
-        widget=AMPRadioSelectWidget(),
-    )
-    public_comment = AMPTextField(label="Comments for equality body email")
-
-    class Meta:
-        model = StatementCheckResult
-        fields = [
-            "check_result_state",
-            "public_comment",
-        ]
-
-
-EqualityBodyRetestStatementCheckResultFormset: forms.formsets.BaseFormSet = (
-    forms.modelformset_factory(
-        StatementCheckResult,
-        EqualityBodyRetestStatementCheckResultForm,
-        extra=0,
-    )
-)
-
-
-class EqualityBodyRetestStatementOverviewUpdateForm(VersionForm):
-    """
-    Form for editing retest statement overview
-    """
-
-    statement_overview_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = StatementAudit
-        fields: list[str] = [
-            "version",
-            "statement_overview_complete_date",
-        ]
-
-
-class RetestStatementWebsiteUpdateForm(VersionForm):
-    """
-    Form for editing retest statement information
-    """
-
-    statement_website_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = StatementAudit
-        fields: list[str] = [
-            "version",
-            "statement_website_complete_date",
-        ]
-
-
-class RetestStatementComplianceUpdateForm(VersionForm):
-    """
-    Form for editing retest statement compliance
-    """
-
-    statement_compliance_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = StatementAudit
-        fields: list[str] = [
-            "version",
-            "statement_compliance_complete_date",
-        ]
-
-
-class RetestStatementNonAccessibleUpdateForm(VersionForm):
-    """
-    Form for editing retest statement non-accessible
-    """
-
-    statement_non_accessible_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = StatementAudit
-        fields: list[str] = [
-            "version",
-            "statement_non_accessible_complete_date",
-        ]
-
-
-class RetestStatementPreparationUpdateForm(VersionForm):
-    """
-    Form for editing retest statement preparation
-    """
-
-    statement_preparation_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = StatementAudit
-        fields: list[str] = [
-            "version",
-            "statement_preparation_complete_date",
-        ]
-
-
-class RetestStatementFeedbackUpdateForm(VersionForm):
-    """
-    Form for editing retest statement feedback
-    """
-
-    statement_feedback_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = StatementAudit
-        fields: list[str] = [
-            "version",
-            "statement_feedback_complete_date",
-        ]
-
-
-class RetestStatementDisproportionateUpdateForm(VersionForm):
-    """
-    Form for editing retest statement disproportionate burden
-    """
-
-    statement_disproportionate_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = StatementAudit
-        fields: list[str] = [
-            "version",
-            "statement_disproportionate_complete_date",
-        ]
-
-
-class RetestStatementCustomUpdateForm(VersionForm):
-    """
-    Form for editing retest statement custom
-    """
-
-    statement_custom_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = StatementAudit
-        fields: list[str] = [
-            "version",
-            "statement_custom_complete_date",
-        ]
-
-
 EqualityBodyRetestCustomStatementCheckResultFormset: forms.formsets.BaseFormSet = (
     forms.modelformset_factory(
         CustomStatementCheckResult,
@@ -1243,64 +1037,3 @@ EqualityBodyRetestCustomStatementCheckResultFormsetOneExtra: (
     CustomStatementCheckResultRetestUpdateForm,
     extra=1,
 )
-
-
-class RetestStatementResultsUpdateForm(VersionForm):
-    """
-    Form for completion of page showing results of statement content checks
-    """
-
-    summary_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = StatementAudit
-        fields: list[str] = [
-            "version",
-            "summary_complete_date",
-        ]
-
-
-class RetestDisproportionateBurdenUpdateForm(VersionForm):
-    """
-    Form for editing equality body retest disproportional burden claim
-    """
-
-    disproportionate_burden_claim = AMPChoiceRadioField(
-        label="Disproportionate burden claim",
-        choices=StatementAudit.DisproportionateBurden.choices,
-    )
-    disproportionate_burden_notes = AMPTextField(
-        label="Disproportionate burden claim details"
-    )
-    disproportionate_burden_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = StatementAudit
-        fields: list[str] = [
-            "version",
-            "disproportionate_burden_claim",
-            "disproportionate_burden_notes",
-            "disproportionate_burden_complete_date",
-        ]
-
-
-class RetestStatementDecisionUpdateForm(VersionForm):
-    """
-    Form for editing equality body requested retest statement compliance decision completion
-    """
-
-    compliance_state = AMPChoiceRadioField(
-        label="Statement compliance decision",
-        choices=StatementAudit.StatementCompliance.choices,
-    )
-    compliance_notes = AMPTextField(label="Notes")
-    compliance_complete_date = AMPDatePageCompleteField()
-
-    class Meta:
-        model = StatementAudit
-        fields: list[str] = [
-            "version",
-            "compliance_state",
-            "compliance_notes",
-            "compliance_complete_date",
-        ]
