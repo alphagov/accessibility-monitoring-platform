@@ -206,6 +206,9 @@ describe('Create simplified case, tests and report', () => {
     cy.title().should('eq', `${newDomain} · ${newOrganisationName} | + Start new WCAG retest`)
     cy.contains('Continue to statement retest').click()
 
+    cy.title().should('eq', `${newDomain} · ${newOrganisationName} | + Start new statement retest`)
+    cy.get('a[href*="edit-audit-retest-statement-pages"]').click()
+
     cy.title().should('eq', `${newDomain} · ${newOrganisationName} | Statement links`)
     cy.contains('Save and continue').click()
 
